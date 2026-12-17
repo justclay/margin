@@ -69,6 +69,7 @@ export default async function DiagnosticsPage() {
             <thead>
               <tr>
                 <th>When</th>
+                <th>Kind</th>
                 <th>Model</th>
                 <th>Tokens</th>
                 <th>Cost</th>
@@ -79,6 +80,7 @@ export default async function DiagnosticsPage() {
               {snap.runs.map((run) => (
                 <tr key={run.id}>
                   <td>{formatWhen(run.createdAt)}</td>
+                  <td>{run.kind === "essay_grade" ? "Essay" : "Rubric"}</td>
                   <td>{run.model}</td>
                   <td>
                     {run.tokensIn} in / {run.tokensOut} out

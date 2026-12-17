@@ -158,9 +158,13 @@ export function geminiClient(model = geminiModel()): GeminiClient {
   });
 }
 
-export function toRun(response: AiResponse, error: string | null): AiRunRecord {
+export function toRun(
+  response: AiResponse,
+  error: string | null,
+  kind = "rubric_parse",
+): AiRunRecord {
   return {
-    kind: "rubric_parse",
+    kind,
     model: response.model,
     tokensIn: response.tokensIn,
     tokensOut: response.tokensOut,

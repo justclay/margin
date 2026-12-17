@@ -57,7 +57,7 @@ Secrets stay out of the repo. Copy `.env.example` and fill in what you use.
 | ------------------------------- | ----------- | --------------------------------------------------------------------- |
 | `DATABASE_URL`                  | Yes         | MySQL connection (`mysql://`). On xCloud, `DB_*` can stand in for it. |
 | `SESSION_SECRET`                | Yes         | At least 16 characters. Salts session token hashes.                   |
-| `GEMINI_API_KEY`                | For uploads | Google AI Studio key. Rubric reading is the only caller this week.    |
+| `GEMINI_API_KEY`                | For reading | Google AI Studio key. Used to read rubric files and to mark essays.   |
 | `GEMINI_MODEL`                  | No          | Defaults to `gemini-3.5-flash-lite`.                                  |
 | `GEMINI_THINKING_LEVEL`         | No          | Defaults to `MINIMAL`. `off` omits it.                                |
 | `GEMINI_INPUT_USD_PER_MILLION`  | No          | Estimate only. Default `0.30`.                                        |
@@ -80,10 +80,11 @@ If `DATABASE_URL` is empty, Margin builds a `mysql://` URL from `DB_HOST`, `DB_P
 - Two roles. A teacher uses the desk. A developer also sees Diagnostics.
 - Rubric Shelf: write, edit, duplicate, and remove rubrics. The Utah grades 11–12 writing starter is seeded, locked, and can be duplicated.
 - Upload a PDF, `.docx`, text file, or photo. Margin reads it and waits for a confirmation before the rubric is placed on the shelf.
-- An assignment can point at a Canvas rubric, an uploaded rubric, and a shelf rubric. Later grading uses them in that order. Canvas itself is not connected yet.
+- The Stack holds assignments. Paste an essay or send a text file, and Margin can mark it against the assignment’s rubric. The teacher edits the mark, leaves a margin note, and signs off.
+- An assignment can point at a Canvas rubric, an uploaded rubric, and a shelf rubric. Reading uses them in that order. Canvas itself is not connected yet.
 - `GET /api/health` for the process monitor.
 
-Not in this week: essay import, grading, comments, the Chrome extension, and a public sign-up page.
+Not in this slice: Canvas import, posting marks back to Canvas, and the Chrome extension. There is still no public sign-up.
 
 ## Appearance
 

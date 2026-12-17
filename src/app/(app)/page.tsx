@@ -9,6 +9,7 @@ import {
 } from "@/lib/format";
 import { listRubrics } from "@/lib/rubric/store";
 import { totalPoints } from "@/lib/rubric/schema";
+import { listAssignments } from "@/lib/stack/store";
 
 export const metadata = { title: "Desk" };
 
@@ -16,6 +17,12 @@ export default async function DeskPage() {
   const user = await requireUser();
   const rubrics = (await listRubrics()).filter((rubric) => rubric.status === "ready");
   const starter = rubrics.find((rubric) => rubric.source === "starter");
+  const assignments = await listAssignments();
+  const waiting = assignments.reduce((sum, assignment) => sum + assignment.waiting, 0);
+  const openEssays = assignments.reduce(
+    (sum, assignment) => sum + assignment.waiting + assignment.read + assignment.signed,
+    0,
+  );
   const hour = hourInTimeZone(new Date(), "America/Denver");
 
   return (
@@ -25,8 +32,8 @@ export default async function DeskPage() {
         {greetingForHour(hour)}, {firstName(user.name)}
       </h1>
       <p className="page-lead">
-        The desk is quiet. Rubrics live on the shelf. Essays will gather in the stack once
-        a class is connected.
+        The desk is quiet. Rubrics live on the shelf. Essays wait in the stack until you
+        read them.
       </p>
       <div className="cards">
         <Link className="card" href="/rubrics">
@@ -36,8 +43,18 @@ export default async function DeskPage() {
         </Link>
         <Link className="card" href="/stack">
           <p className="kicker">Stack</p>
-          <h2>Nothing waiting</h2>
-          <p>Essays for an assignment will pile up here later.</p>
+          <h2>
+            {openEssays === 0
+              ? "Nothing waiting"
+              : waiting === 1
+                ? "1 essay waiting"
+                : `${waiting} essays waiting`}
+          </h2>
+          <p>
+            {assignments.length === 0
+              ? "Start an assignment when you are ready to read."
+              : `${assignments.length === 1 ? "1 assignment" : `${assignments.length} assignments`} on the desk.`}
+          </p>
         </Link>
       </div>
       {starter ? (
