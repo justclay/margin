@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+dist
+.env
+.env.local
+.env.*.local
+data/uploads/**
+!data/uploads/.gitkeep
+*.log
+tsconfig.tsbuildinfo
+coverage
+playwright-report
+test-results
+.DS_Store
