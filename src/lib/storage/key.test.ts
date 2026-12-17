@@ -12,6 +12,7 @@ describe("uploads and small guards", () => {
     expect(classifyUpload("notes.txt", "")).toBe("text");
     expect(classifyUpload("scan.heic", "")).toBe("image");
     expect(classifyUpload("photo.jpg", "image/jpeg")).toBe("image");
+    expect(classifyUpload("scan.webp", "image/webp")).toBe("image");
     expect(classifyUpload("old.doc", "application/msword")).toBeNull();
   });
 

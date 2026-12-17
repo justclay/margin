@@ -49,6 +49,7 @@ export function RubricForm({
   initialCriteria,
   fileName,
   submitLabel,
+  stackId,
 }: {
   intent: "create" | "edit" | "confirm";
   rubricId?: string;
@@ -57,6 +58,7 @@ export function RubricForm({
   initialCriteria: CriterionDraft[];
   fileName?: string | null;
   submitLabel: string;
+  stackId?: string;
 }) {
   const [name, setName] = useState(initialName);
   const [assignmentTitle, setAssignmentTitle] = useState(initialAssignmentTitle);
@@ -88,6 +90,7 @@ export function RubricForm({
       id: rubricId,
       name,
       assignmentTitle,
+      stackId,
       criteria: rows.map((row) => ({
         id: row.id,
         name: row.name,
@@ -129,7 +132,10 @@ export function RubricForm({
           maxLength={160}
         />
       </label>
-      {intent === "confirm" ? (
+      {intent === "confirm" && stackId ? (
+        <p className="quiet">This rubric will be used for the stack you just started.</p>
+      ) : null}
+      {intent === "confirm" && !stackId ? (
         <label className="field">
           <span>Assignment, if this rubric belongs to one</span>
           <input

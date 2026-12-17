@@ -21,3 +21,13 @@ export function buildUploadKey(filename: string): string {
     .slice(0, 80);
   return `rubrics/${randomUUID()}/${clean || "rubric"}`;
 }
+
+export function buildEssayKey(filename: string): string {
+  const clean = filename
+    .toLowerCase()
+    .replace(/[^a-z0-9.]+/g, "-")
+    .replace(/\.{2,}/g, ".")
+    .replace(/^[-.]+|[-.]+$/g, "")
+    .slice(0, 80);
+  return `essays/${randomUUID()}/${clean || "essay"}`;
+}

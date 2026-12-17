@@ -1,0 +1,169 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { attachRubricAction } from "@/app/(app)/stacks/actions";
+import { FirstPassButton } from "@/components/first-pass-button";
+import { HandInForm } from "@/components/hand-in-form";
+import { PageHeader } from "@/components/page-header";
+import { RemoveEssay } from "@/components/remove-essay";
+import { formatCost } from "@/lib/format";
+import { geminiConfigured } from "@/lib/env";
+import { listRubrics } from "@/lib/rubric/store";
+import { getStack } from "@/lib/stack/store";
+import { essayStatusLabel, stackStatusLabel } from "@/lib/stack/status";
+import { voiceLength, voiceTone } from "@/lib/stack/voice";
+
+export const metadata = { title: "Stack" };
+
+export default async function StackDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string; notice?: string }>;
+}) {
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound();
+  const stack = await getStack(id);
+  if (!stack) notFound();
+  const query = await searchParams;
+  const hasKey = geminiConfigured();
+  const tone = voiceTone(stack.voiceTone);
+  const length = voiceLength(stack.voiceLength);
+  const shelf = stack.rubricId
+    ? []
+    : (await listRubrics())
+        .filter((rubric) => rubric.status === "ready")
+        .map((rubric) => ({ id: rubric.id, name: rubric.name }));
+
+  return (
+    <>
+      <PageHeader title={stack.title} lead={stack.prompt ?? undefined}>
+        <span className="badge">{stackStatusLabel(stack.status)}</span>
+      </PageHeader>
+      {query.error ? (
+        <p className="banner" role="alert">
+          {query.error}
+        </p>
+      ) : null}
+      {query.notice ? <p className="note">{query.notice}</p> : null}
+      {!hasKey ? (
+        <p className="banner">
+          First pass and Fair copy need <code>GEMINI_API_KEY</code> on this server. You
+          can still add hand-ins, check the text, and enter marks by hand.
+        </p>
+      ) : null}
+      <dl className="kv">
+        <dt>Rubric</dt>
+        <dd>
+          {stack.rubricId && stack.rubricName ? (
+            <Link href={`/rubrics/${stack.rubricId}`}>{stack.rubricName}</Link>
+          ) : (
+            "No rubric yet"
+          )}
+        </dd>
+        <dt>Voice</dt>
+        <dd>
+          {tone.label} · {length.label}
+        </dd>
+        <dt>Name veil</dt>
+        <dd>{stack.nameVeil ? "On" : "Off"}</dd>
+        <dt>Stack cost</dt>
+        <dd>{formatCost(stack.cost)}</dd>
+      </dl>
+
+      {!stack.rubricId ? (
+        <form action={attachRubricAction} className="panel" style={{ marginTop: "1rem" }}>
+          <p className="kicker">Rubric</p>
+          <h2>Choose a rubric</h2>
+          <input type="hidden" name="stackId" value={stack.id} />
+          <label className="field">
+            <span>From the shelf</span>
+            <select name="rubricId" defaultValue="" required>
+              <option value="" disabled>
+                Choose a rubric
+              </option>
+              {shelf.map((rubric) => (
+                <option key={rubric.id} value={rubric.id}>
+                  {rubric.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="btn" type="submit">
+            Use this rubric
+          </button>
+        </form>
+      ) : null}
+
+      <div style={{ marginTop: "1.2rem" }}>
+        <FirstPassButton
+          stackId={stack.id}
+          remaining={stack.readyCount}
+          hasKey={hasKey && Boolean(stack.rubricId)}
+        />
+        {!stack.rubricId ? (
+          <p className="hint">First pass waits until the stack has a rubric.</p>
+        ) : stack.readyCount === 0 ? (
+          <p className="hint">
+            No essays are ready. A fair copy has to be approved first.
+          </p>
+        ) : (
+          <p className="hint">
+            {stack.readyCount === 1
+              ? "1 essay is ready."
+              : `${stack.readyCount} essays are ready.`}
+          </p>
+        )}
+      </div>
+
+      <h2 className="section-title">Essays</h2>
+      {stack.essays.length === 0 ? (
+        <p className="quiet">Nothing in this stack yet.</p>
+      ) : (
+        <div className="essay-list">
+          {stack.essays.map((essay) => {
+            const fairCopy =
+              essay.status === "needs_fair_copy" ||
+              essay.status === "fair_copy" ||
+              essay.fairCopyState === "needed" ||
+              essay.fairCopyState === "drafted" ||
+              (essay.status === "unreadable" && essay.hasFile);
+            return (
+              <article key={essay.id} className="panel essay-row">
+                <div>
+                  <h3>
+                    <Link href={`/stacks/${stack.id}/essays/${essay.id}`}>
+                      {essay.studentName}
+                    </Link>
+                  </h3>
+                  <p className="rubric-meta">
+                    <span className="badge">
+                      {essayStatusLabel(essay.status, essay.secondLook)}
+                    </span>
+                    {essay.pageLabel ? <span>Pages {essay.pageLabel}</span> : null}
+                    <span>{formatCost(essay.cost)}</span>
+                    {fairCopy ? (
+                      <Link href={`/stacks/${stack.id}/essays/${essay.id}/fair-copy`}>
+                        Fair copy check
+                      </Link>
+                    ) : null}
+                  </p>
+                  {essay.intakeNote ? <p className="quiet">{essay.intakeNote}</p> : null}
+                  {essay.gradingError ? (
+                    <p className="quiet">{essay.gradingError}</p>
+                  ) : null}
+                </div>
+                <RemoveEssay stackId={stack.id} essayId={essay.id} />
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      <div style={{ marginTop: "1.2rem" }}>
+        <HandInForm stackId={stack.id} />
+      </div>
+    </>
+  );
+}

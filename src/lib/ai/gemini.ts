@@ -76,7 +76,7 @@ export class GeminiClient {
     } catch (error) {
       throw new AiError(
         "The reading service could not be reached.",
-        failedRun(this.options.model, started, error),
+        failedRun(request.kind ?? "rubric_parse", this.options.model, started, error),
       );
     }
 
@@ -110,12 +110,13 @@ export class GeminiClient {
           : "") ||
         `The reading service returned ${response.status}.`;
       throw new AiError(reason, {
-        kind: "rubric_parse",
+        kind: request.kind ?? "rubric_parse",
         model: this.options.model,
         tokensIn,
         tokensOut,
         cost,
         durationMs,
+        status: "error",
         error: safeErrorMessage(new Error(reason)),
       });
     }
@@ -131,14 +132,20 @@ export class GeminiClient {
   }
 }
 
-function failedRun(model: string, started: number, error: unknown): AiRunRecord {
+function failedRun(
+  kind: string,
+  model: string,
+  started: number,
+  error: unknown,
+): AiRunRecord {
   return {
-    kind: "rubric_parse",
+    kind,
     model,
     tokensIn: 0,
     tokensOut: 0,
     cost: 0,
     durationMs: Date.now() - started,
+    status: "error",
     error: safeErrorMessage(error),
   };
 }
@@ -158,14 +165,19 @@ export function geminiClient(model = geminiModel()): GeminiClient {
   });
 }
 
-export function toRun(response: AiResponse, error: string | null): AiRunRecord {
+export function toRun(
+  response: AiResponse,
+  error: string | null,
+  kind = "rubric_parse",
+): AiRunRecord {
   return {
-    kind: "rubric_parse",
+    kind,
     model: response.model,
     tokensIn: response.tokensIn,
     tokensOut: response.tokensOut,
     cost: response.cost,
     durationMs: response.durationMs,
+    status: error ? "error" : "ok",
     error,
   };
 }

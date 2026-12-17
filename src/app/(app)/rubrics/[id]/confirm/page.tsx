@@ -10,11 +10,15 @@ export const metadata = { title: "Check the rubric" };
 
 export default async function ConfirmRubricPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ stack?: string }>;
 }) {
   const { id } = await params;
+  const { stack } = await searchParams;
   if (!z.uuid().safeParse(id).success) notFound();
+  const stackId = stack && z.uuid().safeParse(stack).success ? stack : undefined;
   const rubric = await getRubric(id);
   if (!rubric) notFound();
   if (rubric.status !== "draft") redirect(`/rubrics/${id}`);
@@ -32,7 +36,8 @@ export default async function ConfirmRubricPage({
         initialAssignmentTitle={rubric.pendingAssignmentTitle ?? ""}
         initialCriteria={rubric.criteria}
         fileName={rubric.fileName}
-        submitLabel="Place on the shelf"
+        submitLabel={stackId ? "Use this rubric" : "Place on the shelf"}
+        stackId={stackId}
       />
       <div style={{ marginTop: "0.8rem" }}>
         <ConfirmButton

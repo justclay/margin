@@ -228,6 +228,7 @@ export async function confirmRubric(input: {
   name: string;
   criteria: CriterionDraft[];
   assignmentTitle: string;
+  stackId?: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const current = await getRubric(input.id);
   if (!current || current.status !== "draft") {
@@ -247,6 +248,19 @@ export async function confirmRubric(input: {
       updatedAt: new Date(),
     })
     .where(eq(rubrics.id, current.id));
+  if (input.stackId) {
+    const [stack] = await db
+      .select({ id: assignments.id })
+      .from(assignments)
+      .where(eq(assignments.id, input.stackId))
+      .limit(1);
+    if (!stack) return { ok: false, error: "That stack is no longer on the desk." };
+    await db
+      .update(assignments)
+      .set({ uploadedRubricId: current.id, updatedAt: new Date() })
+      .where(eq(assignments.id, input.stackId));
+    return { ok: true };
+  }
   const title = input.assignmentTitle.trim();
   if (title) {
     await db.insert(assignments).values({

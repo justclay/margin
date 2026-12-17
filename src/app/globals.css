@@ -553,6 +553,106 @@ tr:last-child td {
 .kv dd {
   margin: 0;
 }
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+}
+.essay-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.essay-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.essay-row h3 {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 520;
+  margin: 0 0 0.25rem;
+}
+.review-layout,
+.fair-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(16rem, 0.9fr);
+  gap: 1rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+.review-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.essay-sheet {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.35rem 1.45rem 1.5rem;
+  white-space: pre-wrap;
+}
+.fair-preview {
+  min-height: 8rem;
+  margin-top: 0.2rem;
+}
+mark.flagged {
+  background: var(--highlight);
+  color: var(--highlight-ink);
+  box-shadow: inset 0 -1px 0 var(--brick);
+}
+.scan-frame {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-height: 24rem;
+  overflow: auto;
+  padding: 0.6rem;
+}
+.scan-frame img,
+.scan-frame iframe {
+  width: 100%;
+  border: 0;
+  background: var(--bg);
+}
+.scan-frame iframe {
+  min-height: 32rem;
+}
+.mark-list,
+.note-list {
+  list-style: none;
+  margin: 0.4rem 0 0.6rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.mark-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.6rem;
+  align-items: end;
+}
+.mark-list label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.note-passage {
+  margin: 0 0 0.35rem;
+  background: var(--highlight);
+  color: var(--highlight-ink);
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+}
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+}
+
 .section-title {
   font-family: var(--serif);
   font-size: 1.45rem;
@@ -616,7 +716,11 @@ tr:last-child td {
   .cards,
   .rubric-row,
   .page-header,
-  .kv {
+  .kv,
+  .pair,
+  .review-layout,
+  .fair-layout,
+  .essay-row {
     grid-template-columns: 1fr;
     display: grid;
   }

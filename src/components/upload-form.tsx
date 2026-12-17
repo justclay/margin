@@ -30,10 +30,10 @@ export function UploadForm({ hasGemini }: { hasGemini: boolean }) {
           name="file"
           type="file"
           required
-          accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.heic,.heif,application/pdf,text/plain,image/jpeg,image/png,image/heic"
+          accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.webp,.heic,.heif,application/pdf,text/plain,image/jpeg,image/png,image/webp,image/heic"
         />
         <span className="hint">
-          PDF, Word (.docx), plain text, or a JPG, PNG, or HEIC photo. Up to 15 MB.
+          PDF, Word (.docx), plain text, or a JPG, PNG, WebP, or HEIC photo. Up to 15 MB.
         </span>
       </label>
       <label className="field">

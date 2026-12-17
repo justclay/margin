@@ -15,7 +15,10 @@ export async function recordAiRuns(userId: string, runs: AiRunRecord[]) {
         tokensOut: run.tokensOut,
         cost: run.cost,
         durationMs: run.durationMs,
+        status: run.status ?? (run.error ? "error" : "ok"),
         error: run.error,
+        assignmentId: run.assignmentId ?? null,
+        submissionId: run.submissionId ?? null,
       })),
     );
 }

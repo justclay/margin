@@ -34,7 +34,8 @@ export default async function SettingsPage({
           <span>Voice</span>
           <textarea name="voice" defaultValue={settings.voice} rows={4} required />
           <span className="hint">
-            How Margin should sound when it writes comments later.
+            A standing note included with every stack. Each stack also chooses a tone and
+            a length.
           </span>
         </label>
         <label className="field">
@@ -47,8 +48,8 @@ export default async function SettingsPage({
             defaultValue={settings.spendingAlertUsd ?? ""}
           />
           <span className="hint">
-            Diagnostics will note it when the estimated reading cost of the last 30 days
-            passes this amount. Leave blank to skip the alert.
+            A quiet note appears on the Desk when the estimated cost of the last 30 days
+            passes this amount. Grading is never stopped. Leave blank to skip the alert.
           </span>
         </label>
         <label className="check-row">

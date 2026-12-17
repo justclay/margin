@@ -178,6 +178,10 @@ export const assignments = mysqlTable(
       onDelete: "set null",
     }),
     postingPolicy: varchar("posting_policy", { length: 32 }).notNull().default("hold"),
+    voiceTone: varchar("voice_tone", { length: 32 }).notNull().default("kind"),
+    voiceLength: varchar("voice_length", { length: 32 }).notNull().default("medium"),
+    nameVeil: boolean("name_veil").notNull().default(true),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: stamp("created_at"),
     updatedAt: stamp("updated_at"),
   },
@@ -195,7 +199,22 @@ export const submissions = mysqlTable(
     studentName: text("student_name").notNull(),
     essayText: mediumtext("essay_text"),
     sourceType: varchar("source_type", { length: 32 }).notNull(),
+    intake: varchar("intake", { length: 32 }).notNull().default("paste"),
     fileKey: text("file_key"),
+    fileName: text("file_name"),
+    fileMime: varchar("file_mime", { length: 160 }),
+    pageLabel: varchar("page_label", { length: 64 }),
+    fairCopy: mediumtext("fair_copy"),
+    fairCopyState: varchar("fair_copy_state", { length: 32 })
+      .notNull()
+      .default("not_needed"),
+    intakeNote: text("intake_note"),
+    overallNote: mediumtext("overall_note"),
+    confidence: double("confidence"),
+    secondLook: boolean("second_look").notNull().default(false),
+    secondLookReason: text("second_look_reason"),
+    gradingError: text("grading_error"),
+    signedOffAt: at("signed_off_at"),
     status: varchar("status", { length: 32 }).notNull().default("received"),
     createdAt: stamp("created_at"),
     updatedAt: stamp("updated_at"),
@@ -247,6 +266,7 @@ export const comments = mysqlTable(
     anchoredPassage: mediumtext("anchored_passage"),
     author: varchar("author", { length: 32 }).notNull(),
     createdAt: stamp("created_at"),
+    updatedAt: stamp("updated_at"),
   },
   (table) => [index("comments_submission_id_idx").on(table.submissionId)],
 );
@@ -270,10 +290,21 @@ export const aiRuns = mysqlTable(
     tokensOut: int("tokens_out").notNull().default(0),
     cost: double("cost").notNull().default(0),
     durationMs: int("duration_ms").notNull().default(0),
+    status: varchar("status", { length: 32 }).notNull().default("ok"),
     error: text("error"),
+    assignmentId: uuid("assignment_id").references(() => assignments.id, {
+      onDelete: "set null",
+    }),
+    submissionId: uuid("submission_id").references(() => submissions.id, {
+      onDelete: "set null",
+    }),
     createdAt: stamp("created_at"),
   },
-  (table) => [index("ai_runs_created_at_idx").on(table.createdAt)],
+  (table) => [
+    index("ai_runs_created_at_idx").on(table.createdAt),
+    index("ai_runs_assignment_id_idx").on(table.assignmentId),
+    index("ai_runs_submission_id_idx").on(table.submissionId),
+  ],
 );
 
 export const settings = mysqlTable("settings", {
