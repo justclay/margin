@@ -96,22 +96,27 @@ a:hover {
 }
 
 .shell {
-  display: flex;
   min-height: 100vh;
-  background: var(--bg);
+  background:
+    linear-gradient(to right, var(--sidebar) 16.75rem, transparent 16.75rem), var(--bg);
 }
 
 .sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 2;
   width: 16.75rem;
-  flex: none;
+  height: 100vh;
+  height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: var(--sidebar);
   border-right: 1px solid var(--rule);
-  padding: 1.4rem 1rem 4.75rem;
+  padding: 1.4rem 1rem 1.2rem;
   display: flex;
   flex-direction: column;
-  position: sticky;
-  top: 0;
-  height: 100vh;
 }
 
 .brand {
@@ -181,8 +186,9 @@ a:hover {
 }
 
 .main {
-  flex: 1;
+  margin-left: 16.75rem;
   min-width: 0;
+  min-height: 100vh;
   padding: 2.2rem 2.5rem 3.2rem;
 }
 .main-inner {
@@ -586,14 +592,19 @@ tr:last-child td {
 
 @media (max-width: 800px) {
   .shell {
-    display: block;
+    background: var(--bg);
   }
   .sidebar {
+    position: static;
     width: auto;
     height: auto;
-    position: relative;
+    overflow: visible;
     border-right: 0;
     border-bottom: 1px solid var(--rule);
+  }
+  .main {
+    margin-left: 0;
+    min-height: 0;
   }
   .nav {
     flex-direction: row;
