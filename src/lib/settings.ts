@@ -16,18 +16,20 @@ export async function ensureSettings() {
     .where(eq(settings.id, SETTINGS_ID))
     .limit(1);
   if (existing[0]) return existing[0];
+  await db.insert(settings).values({
+    id: SETTINGS_ID,
+    provider: "gemini",
+    model: geminiModel(),
+    voice: DEFAULT_VOICE,
+    spendingAlertUsd: 5,
+    nameVeil: true,
+    canvasDomain: "canyons.instructure.com",
+  });
   const [created] = await db
-    .insert(settings)
-    .values({
-      id: SETTINGS_ID,
-      provider: "gemini",
-      model: geminiModel(),
-      voice: DEFAULT_VOICE,
-      spendingAlertUsd: 5,
-      nameVeil: true,
-      canvasDomain: "canyons.instructure.com",
-    })
-    .returning();
+    .select()
+    .from(settings)
+    .where(eq(settings.id, SETTINGS_ID))
+    .limit(1);
   if (!created) throw new Error("Could not save desk settings.");
   return created;
 }

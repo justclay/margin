@@ -8,21 +8,23 @@ jobs:
   check:
     runs-on: ubuntu-latest
     services:
-      postgres:
-        image: postgres:16
+      mysql:
+        image: mysql:8.0
         env:
-          POSTGRES_USER: margin
-          POSTGRES_PASSWORD: margin
-          POSTGRES_DB: margin
+          MYSQL_ROOT_PASSWORD: margin
+          MYSQL_DATABASE: margin
+          MYSQL_USER: margin
+          MYSQL_PASSWORD: margin
         ports:
-          - 5432:5432
+          - 3306:3306
         options: >-
-          --health-cmd "pg_isready -U margin -d margin"
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -umargin -pmargin --silent"
           --health-interval 10s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 30
+          --health-start-period 20s
     env:
-      DATABASE_URL: postgresql://margin:margin@localhost:5432/margin
+      DATABASE_URL: mysql://margin:margin@127.0.0.1:3306/margin
       SESSION_SECRET: ci-session-secret-not-for-production
     steps:
       - uses: actions/checkout@v4

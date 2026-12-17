@@ -1,19 +1,35 @@
 services:
-  postgres:
-    image: postgres:16
+  mysql:
+    image: mysql:8.0
     environment:
-      POSTGRES_USER: margin
-      POSTGRES_PASSWORD: margin
-      POSTGRES_DB: margin
+      MYSQL_ROOT_PASSWORD: margin
+      MYSQL_DATABASE: margin
+      MYSQL_USER: margin
+      MYSQL_PASSWORD: margin
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
     ports:
-      - "5432:5432"
+      - "3306:3306"
     volumes:
-      - margin-postgres:/var/lib/postgresql/data
+      - margin-mysql:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U margin -d margin"]
+      test:
+        [
+          "CMD",
+          "mysqladmin",
+          "ping",
+          "-h",
+          "127.0.0.1",
+          "-umargin",
+          "-pmargin",
+          "--silent",
+        ]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
+      start_period: 20s
 
 volumes:
-  margin-postgres:
+  margin-mysql:

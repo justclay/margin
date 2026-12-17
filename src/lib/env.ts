@@ -8,7 +8,8 @@ export function databaseUrl(): string {
   const user = process.env.DB_USERNAME?.trim();
   const password = process.env.DB_PASSWORD ?? "";
   if (host && port && name && user && password) {
-    return `postgresql://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}:${port}/${encodeURIComponent(name)}`;
+    const hostPart = host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
+    return `mysql://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${hostPart}:${port}/${encodeURIComponent(name)}`;
   }
   return "";
 }

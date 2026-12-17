@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   agentRules: false,
-  serverExternalPackages: ["@node-rs/argon2", "postgres", "unpdf", "mammoth"],
+  serverExternalPackages: ["@node-rs/argon2", "mysql2", "unpdf", "mammoth"],
   experimental: {
     agentUpgrade: false,
     serverActions: {

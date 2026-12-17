@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { criteria, rubrics } from "@/lib/db/schema";
@@ -19,19 +20,17 @@ export async function ensureStarterRubric(): Promise<string> {
     return existing[0].id;
   }
 
-  const [created] = await db
-    .insert(rubrics)
-    .values({
-      name: STARTER_RUBRIC_NAME,
-      source: "starter",
-      scale: "points",
-      status: "ready",
-      isLocked: true,
-    })
-    .returning({ id: rubrics.id });
-  if (!created) throw new Error("Could not place the starter rubric.");
-  await insertStarterCriteria(created.id);
-  return created.id;
+  const id = randomUUID();
+  await db.insert(rubrics).values({
+    id,
+    name: STARTER_RUBRIC_NAME,
+    source: "starter",
+    scale: "points",
+    status: "ready",
+    isLocked: true,
+  });
+  await insertStarterCriteria(id);
+  return id;
 }
 
 async function insertStarterCriteria(rubricId: string) {

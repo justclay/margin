@@ -32,7 +32,7 @@ describe("uploads and small guards", () => {
   it("redacts connection strings and API-key shapes from errors", () => {
     const message = safeErrorMessage(
       new Error(
-        "failed postgresql://margin:secret@localhost:5432/margin token AIzaSyA1234567890abcdef",
+        "failed mysql://margin:secret@127.0.0.1:3306/margin postgresql://margin:secret@localhost:5432/margin token AIzaSyA1234567890abcdef",
       ),
     );
     expect(message).not.toContain("secret");
