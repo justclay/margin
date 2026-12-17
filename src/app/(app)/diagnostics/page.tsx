@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/auth/current-user";
 import { diagnosticsSnapshot } from "@/lib/diagnostics";
-import { formatUsd, formatWhen } from "@/lib/format";
+import { formatUsd, formatWhen, runKindLabel } from "@/lib/format";
 
 export const metadata = { title: "Diagnostics" };
 
@@ -19,8 +19,9 @@ export default async function DiagnosticsPage() {
       />
       {snap.alertExceeded ? (
         <p className="note">
-          Estimated reading cost for the last 30 days is {formatUsd(snap.spent30Days)},
-          past the alert set at {formatUsd(snap.desk.spendingAlertUsd ?? 0)}.
+          Estimated model cost for the last 30 days is {formatUsd(snap.spent30Days)}, past
+          the alert set at {formatUsd(snap.desk.spendingAlertUsd ?? 0)}. Grading stays
+          open.
         </p>
       ) : null}
       <dl className="kv">
@@ -60,15 +61,16 @@ export default async function DiagnosticsPage() {
         <dd>{snap.desk.canvasDomain}</dd>
       </dl>
 
-      <h2 className="section-title">Recent reading runs</h2>
+      <h2 className="section-title">Recent model runs</h2>
       {snap.runs.length === 0 ? (
-        <p className="quiet">No reading runs yet.</p>
+        <p className="quiet">No model runs yet.</p>
       ) : (
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>When</th>
+                <th>Kind</th>
                 <th>Model</th>
                 <th>Tokens</th>
                 <th>Cost</th>
@@ -79,12 +81,13 @@ export default async function DiagnosticsPage() {
               {snap.runs.map((run) => (
                 <tr key={run.id}>
                   <td>{formatWhen(run.createdAt)}</td>
+                  <td>{runKindLabel(run.kind)}</td>
                   <td>{run.model}</td>
                   <td>
                     {run.tokensIn} in / {run.tokensOut} out
                   </td>
                   <td>{formatUsd(Number(run.cost))}</td>
-                  <td>{run.error ?? "Read"}</td>
+                  <td>{run.error ?? (run.status === "error" ? "Error" : "Finished")}</td>
                 </tr>
               ))}
             </tbody>

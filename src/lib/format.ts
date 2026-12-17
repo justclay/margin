@@ -10,6 +10,18 @@ export function formatUsd(value: number): string {
   return `$${value.toFixed(2)}`;
 }
 
+export function formatCost(value: number): string {
+  if (!Number.isFinite(value) || value === 0) return "$0.00";
+  return formatUsd(value);
+}
+
+export function runKindLabel(kind: string): string {
+  if (kind === "first_pass") return "First pass";
+  if (kind === "fair_copy") return "Fair copy";
+  if (kind === "rubric_parse") return "Rubric";
+  return kind;
+}
+
 export function greetingForHour(hour: number): string {
   if (hour < 12) return "Good morning";
   if (hour < 17) return "Good afternoon";

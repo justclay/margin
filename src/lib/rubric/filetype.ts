@@ -1,4 +1,4 @@
-const IMAGES = new Set(["jpg", "jpeg", "png", "heic", "heif"]);
+const IMAGES = new Set(["jpg", "jpeg", "png", "webp", "heic", "heif"]);
 
 export type UploadKind = "pdf" | "docx" | "text" | "image";
 
@@ -22,6 +22,7 @@ export function classifyUpload(filename: string, mime: string): UploadKind | nul
     IMAGES.has(extension) ||
     type === "image/jpeg" ||
     type === "image/png" ||
+    type === "image/webp" ||
     type === "image/heic" ||
     type === "image/heif"
   ) {
@@ -35,6 +36,7 @@ export function imageMimeType(filename: string, mime: string): string {
   if (
     type === "image/jpeg" ||
     type === "image/png" ||
+    type === "image/webp" ||
     type === "image/heic" ||
     type === "image/heif"
   ) {
@@ -42,6 +44,7 @@ export function imageMimeType(filename: string, mime: string): string {
   }
   const extension = fileExtension(filename);
   if (extension === "png") return "image/png";
+  if (extension === "webp") return "image/webp";
   if (extension === "heic") return "image/heic";
   if (extension === "heif") return "image/heif";
   return "image/jpeg";

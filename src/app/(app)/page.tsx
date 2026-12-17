@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StackBoard } from "@/components/stack-board";
 import { requireUser } from "@/lib/auth/current-user";
 import {
   firstName,
@@ -25,21 +26,16 @@ export default async function DeskPage() {
         {greetingForHour(hour)}, {firstName(user.name)}
       </h1>
       <p className="page-lead">
-        The desk is quiet. Rubrics live on the shelf. Essays will gather in the stack once
-        a class is connected.
+        Stacks are the assignments on the desk. Each one holds its essays, its rubric, and
+        the marks that are ready to read.
       </p>
-      <div className="cards">
-        <Link className="card" href="/rubrics">
-          <p className="kicker">Rubric Shelf</p>
-          <h2>{rubrics.length === 1 ? "1 rubric" : `${rubrics.length} rubrics`}</h2>
-          <p>Open the shelf to read, duplicate, or write one.</p>
-        </Link>
-        <Link className="card" href="/stack">
-          <p className="kicker">Stack</p>
-          <h2>Nothing waiting</h2>
-          <p>Essays for an assignment will pile up here later.</p>
-        </Link>
-      </div>
+      <StackBoard />
+      <p style={{ marginTop: "1.2rem" }}>
+        <Link href="/rubrics">Rubric Shelf</Link>{" "}
+        <span className="quiet">
+          · {rubrics.length === 1 ? "1 rubric" : `${rubrics.length} rubrics`}
+        </span>
+      </p>
       {starter ? (
         <p>
           <Link href={`/rubrics/${starter.id}`}>{starter.name}</Link>{" "}
@@ -49,12 +45,6 @@ export default async function DeskPage() {
           </span>
         </p>
       ) : null}
-      <div className="margin-note">
-        <p className="reading">
-          A margin note will sit on a soft highlight, like this:{" "}
-          <mark>the claim needs a clearer because</mark>.
-        </p>
-      </div>
       {user.role === "developer" ? (
         <p className="quiet" style={{ marginTop: "1.2rem" }}>
           <Link href="/diagnostics">Diagnostics</Link> show how the desk is running.

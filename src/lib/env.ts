@@ -14,6 +14,10 @@ export function databaseUrl(): string {
   return "";
 }
 
+export function geminiConfigured(): boolean {
+  return Boolean(process.env.GEMINI_API_KEY?.trim());
+}
+
 export function geminiModel(): string {
   return process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
 }

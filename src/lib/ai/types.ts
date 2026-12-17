@@ -5,6 +5,7 @@ export type AiRequest = {
   system: string;
   parts: AiPart[];
   json?: boolean;
+  kind?: string;
 };
 
 export type AiResponse = {
@@ -24,6 +25,9 @@ export type AiRunRecord = {
   cost: number;
   durationMs: number;
   error: string | null;
+  status?: "ok" | "error";
+  assignmentId?: string | null;
+  submissionId?: string | null;
 };
 
 export interface AiClient {

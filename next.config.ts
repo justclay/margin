@@ -4,11 +4,19 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   agentRules: false,
-  serverExternalPackages: ["@node-rs/argon2", "mysql2", "unpdf", "mammoth"],
+  serverExternalPackages: [
+    "@node-rs/argon2",
+    "@napi-rs/canvas",
+    "mysql2",
+    "unpdf",
+    "mammoth",
+    "heic-convert",
+    "pdf-lib",
+  ],
   experimental: {
     agentUpgrade: false,
     serverActions: {
-      bodySizeLimit: "16mb",
+      bodySizeLimit: "24mb",
     },
   },
   async headers() {

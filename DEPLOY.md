@@ -61,7 +61,7 @@ SESSION_SECRET=<openssl rand -base64 32>
 
 Generate `SESSION_SECRET` on your own machine or in the server shell. It must be at least 16 characters. If you change it later, everybody is signed out.
 
-When you want rubric upload to work:
+When you want rubric upload, Fair copy, and First pass to work:
 
 ```
 GEMINI_API_KEY=<Google AI Studio key>

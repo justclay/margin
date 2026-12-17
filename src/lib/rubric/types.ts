@@ -16,6 +16,7 @@ export type RubricPayload = {
   id?: string;
   name: string;
   assignmentTitle?: string;
+  stackId?: string;
   criteria: CriterionDraft[];
 };
 
