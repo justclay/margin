@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { assignments, criteria, grades, rubrics } from "@/lib/db/schema";
@@ -151,21 +152,19 @@ export async function createRubric(input: {
   const validated = validateRubricPayload(input);
   if (!validated.ok) return validated;
   const db = getDb();
-  const [created] = await db
-    .insert(rubrics)
-    .values({
-      name: validated.name,
-      source: "own",
-      scale: "points",
-      status: "ready",
-      isLocked: false,
-      createdBy: input.userId,
-    })
-    .returning({ id: rubrics.id });
-  if (!created) return { ok: false, error: "The rubric could not be saved." };
-  const written = await writeCriteria(created.id, validated.criteria);
+  const id = randomUUID();
+  await db.insert(rubrics).values({
+    id,
+    name: validated.name,
+    source: "own",
+    scale: "points",
+    status: "ready",
+    isLocked: false,
+    createdBy: input.userId,
+  });
+  const written = await writeCriteria(id, validated.criteria);
   if (!written.ok) return written;
-  return { ok: true, id: created.id };
+  return { ok: true, id };
 }
 
 export async function updateRubric(input: {
@@ -205,25 +204,23 @@ export async function createDraftRubric(input: {
   const validated = validateRubricPayload({ name: input.name, criteria: input.criteria });
   if (!validated.ok) return validated;
   const db = getDb();
-  const [created] = await db
-    .insert(rubrics)
-    .values({
-      name: validated.name,
-      source: "own",
-      scale: "points",
-      status: "draft",
-      isLocked: false,
-      fileKey: input.fileKey,
-      fileName: input.fileName,
-      fileMime: input.fileMime,
-      pendingAssignmentTitle: input.assignmentTitle || null,
-      createdBy: input.userId,
-    })
-    .returning({ id: rubrics.id });
-  if (!created) return { ok: false, error: "The reading could not be kept." };
-  const written = await writeCriteria(created.id, validated.criteria);
+  const id = randomUUID();
+  await db.insert(rubrics).values({
+    id,
+    name: validated.name,
+    source: "own",
+    scale: "points",
+    status: "draft",
+    isLocked: false,
+    fileKey: input.fileKey,
+    fileName: input.fileName,
+    fileMime: input.fileMime,
+    pendingAssignmentTitle: input.assignmentTitle || null,
+    createdBy: input.userId,
+  });
+  const written = await writeCriteria(id, validated.criteria);
   if (!written.ok) return written;
-  return { ok: true, id: created.id };
+  return { ok: true, id };
 }
 
 export async function confirmRubric(input: {

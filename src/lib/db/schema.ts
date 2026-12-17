@@ -1,46 +1,89 @@
+import { randomUUID } from "node:crypto";
 import { relations, sql } from "drizzle-orm";
 import {
   boolean,
+  customType,
+  datetime,
+  double,
   index,
-  integer,
-  jsonb,
-  pgTable,
-  real,
+  int,
+  mediumtext,
+  mysqlTable,
   text,
-  timestamp,
   uniqueIndex,
-  uuid,
-} from "drizzle-orm/pg-core";
+  varchar,
+} from "drizzle-orm/mysql-core";
 import type { LevelDescription } from "@/lib/rubric/types";
 
-export const users = pgTable(
+// MySQL has no uuid type. Ids are generated in the app and stored as varchar(36).
+function primaryId() {
+  return varchar("id", { length: 36 })
+    .primaryKey()
+    .$defaultFn(() => randomUUID());
+}
+
+function uuid(name: string) {
+  return varchar(name, { length: 36 });
+}
+
+// DATETIME has no zone. Values are UTC: the driver writes UTC, and the default is UTC_TIMESTAMP.
+function at(name: string) {
+  return datetime(name, { mode: "date", fsp: 3 });
+}
+
+function stamp(name: string) {
+  return at(name)
+    .notNull()
+    .default(sql`(utc_timestamp(3))`);
+}
+
+// Parse on the way out so MariaDB (where JSON is a longtext alias) and MySQL both return objects.
+const jsonColumn = customType<{ data: unknown; driverData: unknown }>({
+  dataType() {
+    return "json";
+  },
+  toDriver(value: unknown) {
+    return JSON.stringify(value);
+  },
+  fromDriver(value: unknown) {
+    if (typeof value === "string") return JSON.parse(value) as unknown;
+    if (value instanceof Uint8Array) {
+      return JSON.parse(new TextDecoder().decode(value)) as unknown;
+    }
+    return value;
+  },
+});
+
+const emptyJsonArray = sql`(json_array())`;
+
+export const users = mysqlTable(
   "users",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    email: text("email").notNull(),
+    id: primaryId(),
+    email: varchar("email", { length: 320 }).notNull(),
     passwordHash: text("password_hash").notNull(),
-    name: text("name").notNull(),
-    role: text("role").notNull(),
-    theme: text("theme"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    name: varchar("name", { length: 200 }).notNull(),
+    role: varchar("role", { length: 32 }).notNull(),
+    theme: varchar("theme", { length: 32 }),
+    createdAt: stamp("created_at"),
+    updatedAt: stamp("updated_at"),
   },
   (table) => [uniqueIndex("users_email_unique").on(table.email)],
 );
 
-export const sessions = pgTable(
+export const sessions = mysqlTable(
   "sessions",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: primaryId(),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    tokenHash: text("token_hash").notNull(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull(),
+    tokenHash: varchar("token_hash", { length: 128 }).notNull(),
+    expiresAt: at("expires_at").notNull(),
+    lastSeenAt: at("last_seen_at").notNull(),
     userAgent: text("user_agent"),
-    ip: text("ip"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    ip: varchar("ip", { length: 64 }),
+    createdAt: stamp("created_at"),
   },
   (table) => [
     uniqueIndex("sessions_token_hash_unique").on(table.tokenHash),
@@ -48,14 +91,14 @@ export const sessions = pgTable(
   ],
 );
 
-export const loginAttempts = pgTable(
+export const loginAttempts = mysqlTable(
   "login_attempts",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    email: text("email").notNull(),
-    ip: text("ip").notNull(),
+    id: primaryId(),
+    email: varchar("email", { length: 320 }).notNull(),
+    ip: varchar("ip", { length: 64 }).notNull(),
     succeeded: boolean("succeeded").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: stamp("created_at"),
   },
   (table) => [
     index("login_attempts_email_created_idx").on(table.email, table.createdAt),
@@ -63,34 +106,34 @@ export const loginAttempts = pgTable(
   ],
 );
 
-export const classes = pgTable(
+export const classes = mysqlTable(
   "classes",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    canvasCourseId: text("canvas_course_id"),
+    id: primaryId(),
+    canvasCourseId: varchar("canvas_course_id", { length: 255 }),
     name: text("name").notNull(),
     term: text("term"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: stamp("created_at"),
   },
   (table) => [uniqueIndex("classes_canvas_course_id_unique").on(table.canvasCourseId)],
 );
 
-export const rubrics = pgTable(
+export const rubrics = mysqlTable(
   "rubrics",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: primaryId(),
     name: text("name").notNull(),
-    source: text("source").notNull(),
-    scale: text("scale").notNull().default("points"),
-    status: text("status").notNull().default("ready"),
+    source: varchar("source", { length: 32 }).notNull(),
+    scale: varchar("scale", { length: 32 }).notNull().default("points"),
+    status: varchar("status", { length: 32 }).notNull().default("ready"),
     isLocked: boolean("is_locked").notNull().default(false),
     fileKey: text("file_key"),
     fileName: text("file_name"),
     fileMime: text("file_mime"),
     pendingAssignmentTitle: text("pending_assignment_title"),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: stamp("created_at"),
+    updatedAt: stamp("updated_at"),
   },
   (table) => [
     index("rubrics_source_idx").on(table.source),
@@ -98,31 +141,33 @@ export const rubrics = pgTable(
   ],
 );
 
-export const criteria = pgTable(
+export const criteria = mysqlTable(
   "criteria",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: primaryId(),
     rubricId: uuid("rubric_id")
       .notNull()
       .references(() => rubrics.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
-    points: real("points").notNull(),
-    levelDescriptions: jsonb("level_descriptions").$type<LevelDescription[]>().notNull(),
-    weight: real("weight"),
-    sortOrder: integer("sort_order").notNull(),
+    points: double("points").notNull(),
+    levelDescriptions: jsonColumn("level_descriptions")
+      .$type<LevelDescription[]>()
+      .notNull(),
+    weight: double("weight"),
+    sortOrder: int("sort_order").notNull(),
   },
   (table) => [index("criteria_rubric_id_idx").on(table.rubricId)],
 );
 
 // An assignment may point at three rubrics. Grading later uses Canvas, then the uploaded file, then the shelf.
-export const assignments = pgTable(
+export const assignments = mysqlTable(
   "assignments",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: primaryId(),
     classId: uuid("class_id").references(() => classes.id, { onDelete: "set null" }),
-    canvasAssignmentId: text("canvas_assignment_id"),
+    canvasAssignmentId: varchar("canvas_assignment_id", { length: 255 }),
     title: text("title").notNull(),
-    prompt: text("prompt"),
+    prompt: mediumtext("prompt"),
     canvasRubricId: uuid("canvas_rubric_id").references(() => rubrics.id, {
       onDelete: "set null",
     }),
@@ -132,52 +177,52 @@ export const assignments = pgTable(
     shelfRubricId: uuid("shelf_rubric_id").references(() => rubrics.id, {
       onDelete: "set null",
     }),
-    postingPolicy: text("posting_policy").notNull().default("hold"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    postingPolicy: varchar("posting_policy", { length: 32 }).notNull().default("hold"),
+    createdAt: stamp("created_at"),
+    updatedAt: stamp("updated_at"),
   },
   (table) => [index("assignments_class_id_idx").on(table.classId)],
 );
 
-export const submissions = pgTable(
+export const submissions = mysqlTable(
   "submissions",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: primaryId(),
     assignmentId: uuid("assignment_id")
       .notNull()
       .references(() => assignments.id, { onDelete: "cascade" }),
-    canvasUserId: text("canvas_user_id"),
+    canvasUserId: varchar("canvas_user_id", { length: 64 }),
     studentName: text("student_name").notNull(),
-    essayText: text("essay_text"),
-    sourceType: text("source_type").notNull(),
+    essayText: mediumtext("essay_text"),
+    sourceType: varchar("source_type", { length: 32 }).notNull(),
     fileKey: text("file_key"),
-    status: text("status").notNull().default("received"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    status: varchar("status", { length: 32 }).notNull().default("received"),
+    createdAt: stamp("created_at"),
+    updatedAt: stamp("updated_at"),
   },
   (table) => [index("submissions_assignment_id_idx").on(table.assignmentId)],
 );
 
-export const grades = pgTable(
+export const grades = mysqlTable(
   "grades",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: primaryId(),
     submissionId: uuid("submission_id")
       .notNull()
       .references(() => submissions.id, { onDelete: "cascade" }),
     criterionId: uuid("criterion_id")
       .notNull()
       .references(() => criteria.id),
-    aiMark: real("ai_mark"),
-    finalMark: real("final_mark"),
-    evidenceQuotes: jsonb("evidence_quotes")
+    aiMark: double("ai_mark"),
+    finalMark: double("final_mark"),
+    evidenceQuotes: jsonColumn("evidence_quotes")
       .$type<string[]>()
       .notNull()
-      .default(sql`'[]'::jsonb`),
-    confidence: real("confidence"),
+      .default(emptyJsonArray),
+    confidence: double("confidence"),
     signedOff: boolean("signed_off").notNull().default(false),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: stamp("created_at"),
+    updatedAt: stamp("updated_at"),
   },
   (table) => [
     uniqueIndex("grades_submission_criterion_unique").on(
@@ -188,75 +233,72 @@ export const grades = pgTable(
   ],
 );
 
-export const comments = pgTable(
+export const comments = mysqlTable(
   "comments",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: primaryId(),
     submissionId: uuid("submission_id")
       .notNull()
       .references(() => submissions.id, { onDelete: "cascade" }),
     criterionId: uuid("criterion_id").references(() => criteria.id, {
       onDelete: "set null",
     }),
-    text: text("text").notNull(),
-    anchoredPassage: text("anchored_passage"),
-    author: text("author").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    text: mediumtext("text").notNull(),
+    anchoredPassage: mediumtext("anchored_passage"),
+    author: varchar("author", { length: 32 }).notNull(),
+    createdAt: stamp("created_at"),
   },
   (table) => [index("comments_submission_id_idx").on(table.submissionId)],
 );
 
-export const feedbackBank = pgTable("feedback_bank", {
-  id: uuid("id").primaryKey().defaultRandom(),
+export const feedbackBank = mysqlTable("feedback_bank", {
+  id: primaryId(),
   phrase: text("phrase").notNull(),
-  tags: jsonb("tags")
-    .$type<string[]>()
-    .notNull()
-    .default(sql`'[]'::jsonb`),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  tags: jsonColumn("tags").$type<string[]>().notNull().default(emptyJsonArray),
+  createdAt: stamp("created_at"),
+  updatedAt: stamp("updated_at"),
 });
 
-export const aiRuns = pgTable(
+export const aiRuns = mysqlTable(
   "ai_runs",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: primaryId(),
     userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
-    kind: text("kind").notNull(),
-    model: text("model").notNull(),
-    tokensIn: integer("tokens_in").notNull().default(0),
-    tokensOut: integer("tokens_out").notNull().default(0),
-    cost: real("cost").notNull().default(0),
-    durationMs: integer("duration_ms").notNull().default(0),
+    kind: varchar("kind", { length: 64 }).notNull(),
+    model: varchar("model", { length: 128 }).notNull(),
+    tokensIn: int("tokens_in").notNull().default(0),
+    tokensOut: int("tokens_out").notNull().default(0),
+    cost: double("cost").notNull().default(0),
+    durationMs: int("duration_ms").notNull().default(0),
     error: text("error"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: stamp("created_at"),
   },
   (table) => [index("ai_runs_created_at_idx").on(table.createdAt)],
 );
 
-export const settings = pgTable("settings", {
-  id: text("id").primaryKey(),
-  provider: text("provider").notNull(),
-  model: text("model").notNull(),
+export const settings = mysqlTable("settings", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  provider: varchar("provider", { length: 32 }).notNull(),
+  model: varchar("model", { length: 128 }).notNull(),
   voice: text("voice").notNull(),
-  spendingAlertUsd: real("spending_alert_usd"),
+  spendingAlertUsd: double("spending_alert_usd"),
   nameVeil: boolean("name_veil").notNull().default(true),
-  canvasDomain: text("canvas_domain").notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  canvasDomain: varchar("canvas_domain", { length: 255 }).notNull(),
+  updatedAt: stamp("updated_at"),
 });
 
-export const deviceTokens = pgTable(
+export const deviceTokens = mysqlTable(
   "device_tokens",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: primaryId(),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    tokenHash: text("token_hash").notNull(),
-    label: text("label").notNull(),
-    approvedAt: timestamp("approved_at", { withTimezone: true }),
-    revokedAt: timestamp("revoked_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    tokenHash: varchar("token_hash", { length: 128 }).notNull(),
+    label: varchar("label", { length: 200 }).notNull(),
+    approvedAt: at("approved_at"),
+    revokedAt: at("revoked_at"),
+    createdAt: stamp("created_at"),
   },
   (table) => [uniqueIndex("device_tokens_token_hash_unique").on(table.tokenHash)],
 );

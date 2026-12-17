@@ -1,4 +1,4 @@
-import { and, count, desc, eq, sql, sum } from "drizzle-orm";
+import { and, count, desc, eq, gte, sum } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { aiRuns, loginAttempts, users } from "@/lib/db/schema";
 import { r2Configured, sessionSecretReady, turnstileStatus } from "@/lib/env";
@@ -11,21 +11,14 @@ export async function diagnosticsSnapshot() {
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
-  const sinceSql = sql`${since.toISOString()}::timestamptz`;
-  const daySql = sql`${dayAgo.toISOString()}::timestamptz`;
   const [costRow] = await db
     .select({ total: sum(aiRuns.cost) })
     .from(aiRuns)
-    .where(sql`${aiRuns.createdAt} >= ${sinceSql}`);
+    .where(gte(aiRuns.createdAt, since));
   const [failRow] = await db
     .select({ total: count() })
     .from(loginAttempts)
-    .where(
-      and(
-        eq(loginAttempts.succeeded, false),
-        sql`${loginAttempts.createdAt} >= ${daySql}`,
-      ),
-    );
+    .where(and(eq(loginAttempts.succeeded, false), gte(loginAttempts.createdAt, dayAgo)));
   const people = await db.select({ role: users.role }).from(users);
   const runs = await db.select().from(aiRuns).orderBy(desc(aiRuns.createdAt)).limit(8);
   const attempts = await db
