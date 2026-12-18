@@ -1,7 +1,12 @@
 import { and, count, desc, eq, gte, sum } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { aiRuns, loginAttempts, users } from "@/lib/db/schema";
-import { r2Configured, sessionSecretReady, turnstileStatus } from "@/lib/env";
+import {
+  geminiFallbackModel,
+  r2Configured,
+  sessionSecretReady,
+  turnstileStatus,
+} from "@/lib/env";
 import { storageLabel } from "@/lib/storage";
 import { ensureSettings } from "@/lib/settings";
 
@@ -35,6 +40,7 @@ export async function diagnosticsSnapshot() {
     r2: r2Configured(),
     turnstile: turnstileStatus(),
     gemini: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    fallbackModel: geminiFallbackModel(desk.model),
     sessionSecret: sessionSecretReady(),
     node: process.version,
     environment: process.env.NODE_ENV ?? "development",

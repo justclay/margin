@@ -36,9 +36,11 @@ export interface AiClient {
 
 export class AiError extends Error {
   run: AiRunRecord;
-  constructor(message: string, run: AiRunRecord) {
+  overloaded: boolean;
+  constructor(message: string, run: AiRunRecord, overloaded = false) {
     super(message);
     this.name = "AiError";
     this.run = run;
+    this.overloaded = overloaded;
   }
 }

@@ -1,5 +1,6 @@
 import { PageHeader } from "@/components/page-header";
 import { saveSettingsAction } from "@/app/(app)/settings/actions";
+import { geminiFallbackModel } from "@/lib/env";
 import { ensureSettings } from "@/lib/settings";
 
 export const metadata = { title: "Settings" };
@@ -10,6 +11,7 @@ export default async function SettingsPage({
   searchParams: Promise<{ saved?: string }>;
 }) {
   const settings = await ensureSettings();
+  const fallback = geminiFallbackModel(settings.model);
   const params = await searchParams;
   return (
     <>
@@ -29,6 +31,11 @@ export default async function SettingsPage({
         <label className="field">
           <span>Model</span>
           <input name="model" defaultValue={settings.model} required />
+          <span className="hint">
+            {fallback
+              ? `If this model is busy, Margin tries ${fallback} and records the model that answered.`
+              : "Fallback is off. A busy model stops this reading until you try again."}
+          </span>
         </label>
         <label className="field">
           <span>Voice</span>

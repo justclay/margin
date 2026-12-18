@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AiClient, AiRequest, AiResponse } from "@/lib/ai/types";
+import { AiError, type AiClient, type AiRequest, type AiResponse } from "@/lib/ai/types";
 import { interpretRubric } from "@/lib/rubric/parse";
 
 const valid = {
@@ -59,5 +59,29 @@ describe("interpretRubric", () => {
     await expect(
       interpretRubric(ai, { kind: "text", text: "Claim", filename: "rubric.txt" }),
     ).rejects.toThrow(/couldn’t turn that file/i);
+  });
+
+  it("tells the teacher the reading service is busy instead of blaming the file", async () => {
+    const ai: AiClient = {
+      async generate() {
+        throw new AiError(
+          "The reading service is busy right now. Try again in a little while.",
+          {
+            kind: "rubric_parse",
+            model: "gemini-3.1-flash-lite",
+            tokensIn: 0,
+            tokensOut: 0,
+            cost: 0,
+            durationMs: 4,
+            status: "error",
+            error: "high demand",
+          },
+          true,
+        );
+      },
+    };
+    await expect(
+      interpretRubric(ai, { kind: "text", text: "Claim", filename: "rubric.txt" }),
+    ).rejects.toThrow(/busy right now/);
   });
 });
