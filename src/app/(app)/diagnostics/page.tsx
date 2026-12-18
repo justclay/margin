@@ -47,6 +47,8 @@ export default async function DiagnosticsPage() {
         <dd>
           {snap.gemini ? "Key set" : "No key"} · {snap.desk.model}
         </dd>
+        <dt>Fallback model</dt>
+        <dd>{snap.fallbackModel ?? "Off"}</dd>
         <dt>Accounts</dt>
         <dd>
           {snap.teachers} teacher, {snap.developers} developer

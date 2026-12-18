@@ -53,24 +53,27 @@ Tests that talk to MySQL run only when `DATABASE_URL` is set. `pnpm test` loads 
 
 Secrets stay out of the repo. Copy `.env.example` and fill in what you use.
 
-| Variable                        | Required    | Purpose                                                                                                  |
-| ------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                  | Yes         | MySQL connection (`mysql://`). On xCloud, `DB_*` can stand in for it.                                    |
-| `SESSION_SECRET`                | Yes         | At least 16 characters. Salts session token hashes.                                                      |
-| `GEMINI_API_KEY`                | For AI      | Google AI Studio key. Rubric reading, Fair copy, and First pass use it. The desk still works without it. |
-| `GEMINI_MODEL`                  | No          | Defaults to `gemini-3.5-flash-lite`.                                                                     |
-| `GEMINI_THINKING_LEVEL`         | No          | Defaults to `MINIMAL`. `off` omits it.                                                                   |
-| `GEMINI_INPUT_USD_PER_MILLION`  | No          | Estimate only. Default `0.30`.                                                                           |
-| `GEMINI_OUTPUT_USD_PER_MILLION` | No          | Estimate only. Default `2.50`.                                                                           |
-| `TURNSTILE_SITE_KEY`            | No          | Together with the secret, Turnstile is required at sign-in.                                              |
-| `TURNSTILE_SECRET_KEY`          | No          | Leave both blank locally and the check is skipped.                                                       |
-| `R2_ACCOUNT_ID`                 | No          | With the three fields below, uploads go to R2.                                                           |
-| `R2_ACCESS_KEY_ID`              | No          |                                                                                                          |
-| `R2_SECRET_ACCESS_KEY`          | No          |                                                                                                          |
-| `R2_BUCKET`                     | No          |                                                                                                          |
-| `R2_ENDPOINT`                   | No          | Defaults to the account’s `r2.cloudflarestorage.com` host.                                               |
-| `LOCAL_UPLOAD_DIR`              | No          | Disk folder used when R2 is unset. Defaults to `data/uploads`.                                           |
-| `MARGIN_USER_PASSWORD`          | Script only | Used by `pnpm db:create-user`, not by the running app.                                                   |
+| Variable                                 | Required    | Purpose                                                                                                      |
+| ---------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`                           | Yes         | MySQL connection (`mysql://`). On xCloud, `DB_*` can stand in for it.                                        |
+| `SESSION_SECRET`                         | Yes         | At least 16 characters. Salts session token hashes.                                                          |
+| `GEMINI_API_KEY`                         | For AI      | Google AI Studio key. Rubric reading, Fair copy, and First pass use it. The desk still works without it.     |
+| `GEMINI_MODEL`                           | No          | Defaults to `gemini-3.5-flash-lite`.                                                                         |
+| `GEMINI_THINKING_LEVEL`                  | No          | Defaults to `MINIMAL`. `off` omits it.                                                                       |
+| `GEMINI_INPUT_USD_PER_MILLION`           | No          | Estimate only. Default `0.30`.                                                                               |
+| `GEMINI_OUTPUT_USD_PER_MILLION`          | No          | Estimate only. Default `2.50`.                                                                               |
+| `GEMINI_FALLBACK_MODEL`                  | No          | After one retry, used when the primary model is overloaded. Default `gemini-3.1-flash-lite`. `off` skips it. |
+| `GEMINI_FALLBACK_INPUT_USD_PER_MILLION`  | No          | Fallback estimate. Blank uses the known rate, `0.25` for Gemini 3.1 Flash-Lite.                              |
+| `GEMINI_FALLBACK_OUTPUT_USD_PER_MILLION` | No          | Fallback estimate. Blank uses the known rate, `1.50` for Gemini 3.1 Flash-Lite.                              |
+| `TURNSTILE_SITE_KEY`                     | No          | Together with the secret, Turnstile is required at sign-in.                                                  |
+| `TURNSTILE_SECRET_KEY`                   | No          | Leave both blank locally and the check is skipped.                                                           |
+| `R2_ACCOUNT_ID`                          | No          | With the three fields below, uploads go to R2.                                                               |
+| `R2_ACCESS_KEY_ID`                       | No          |                                                                                                              |
+| `R2_SECRET_ACCESS_KEY`                   | No          |                                                                                                              |
+| `R2_BUCKET`                              | No          |                                                                                                              |
+| `R2_ENDPOINT`                            | No          | Defaults to the account’s `r2.cloudflarestorage.com` host.                                                   |
+| `LOCAL_UPLOAD_DIR`                       | No          | Disk folder used when R2 is unset. Defaults to `data/uploads`.                                               |
+| `MARGIN_USER_PASSWORD`                   | Script only | Used by `pnpm db:create-user`, not by the running app.                                                       |
 
 If `DATABASE_URL` is empty, Margin builds a `mysql://` URL from `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD`. xCloud writes those into the site’s `.env` and may leave `DATABASE_URL` unset.
 

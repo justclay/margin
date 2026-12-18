@@ -124,7 +124,7 @@ function stripFence(text: string): string {
 function isRetryable(error: AiError): boolean {
   const message = `${error.message} ${error.run.error ?? ""}`.toLowerCase();
   if (message.includes("blocked")) return false;
-  return /429|500|502|503|504|unavailable|rate limit|timeout|deadline|could not be reached|fetch failed|overloaded/.test(
+  return /429|500|502|503|504|unavailable|rate limit|timeout|deadline|could not be reached|fetch failed|overloaded|high demand|resource[_ ]exhausted/.test(
     message,
   );
 }

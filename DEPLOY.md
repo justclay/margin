@@ -69,9 +69,16 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_THINKING_LEVEL=MINIMAL
 GEMINI_INPUT_USD_PER_MILLION=0.30
 GEMINI_OUTPUT_USD_PER_MILLION=2.50
+GEMINI_FALLBACK_MODEL=gemini-3.1-flash-lite
+GEMINI_FALLBACK_INPUT_USD_PER_MILLION=0.25
+GEMINI_FALLBACK_OUTPUT_USD_PER_MILLION=1.50
 ```
 
-The prices are an estimate for the Diagnostics spending note. They are the published Gemini 3.5 Flash-Lite standard rates from 2026, and you can change them. The key is a Google AI Studio key (`generativelanguage.googleapis.com`), not a Cloud service-account file.
+The prices are an estimate for the Diagnostics spending note. They are the published standard rates from 2026, and you can change them. The key is a Google AI Studio key (`generativelanguage.googleapis.com`), not a Cloud service-account file.
+
+`GEMINI_FALLBACK_MODEL` is optional. When the primary model answers with a temporary high-demand, overloaded, or rate-limit error, Margin retries it once and then calls this model. The run is stored under whichever model actually answered, using that model’s prices. `gemini-3.1-flash-lite` is a separate stable model. Do not use `gemini-2.5-flash` as the fallback for the default primary: as of December 2026 those requests are routed to `gemini-3.5-flash-lite`. Set `GEMINI_FALLBACK_MODEL` to `off` or leave it blank to skip the fallback. If it matches `GEMINI_MODEL`, Margin skips it too.
+
+Gemini 3 models take `GEMINI_THINKING_LEVEL` (`MINIMAL` on the default primary and on `gemini-3.1-flash-lite`). Gemini 2.5 models do not. Margin sends those a thinking budget instead, and if a model rejects the thinking setting it retries that call without one. `MINIMAL` is lowered to `LOW` on models that do not accept it, including Gemini 4 and Gemini 3.7 / 3.8 Flash.
 
 Turnstile and R2 can wait until the staging site is up. Leave them blank and Margin skips both: sign-in has no widget, and rubric files land on disk.
 

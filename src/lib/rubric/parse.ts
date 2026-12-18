@@ -71,8 +71,10 @@ export async function interpretRubric(
       runs.push(toRun(response, parsed.error));
       correction = `The previous JSON did not fit.\n${parsed.error}\nPrevious output:\n${response.text.slice(0, 4000)}`;
     } catch (error) {
-      if (error instanceof AiError) runs.push(error.run);
-      else {
+      if (error instanceof AiError) {
+        runs.push(error.run);
+        if (error.overloaded) throw new RubricReadError(error.message, runs);
+      } else {
         runs.push({
           kind: "rubric_parse",
           model: "unknown",
