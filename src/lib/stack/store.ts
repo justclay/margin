@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import {
   aiRuns,
   assignments,
+  classes,
   comments,
   grades,
   rubrics,
@@ -25,6 +26,8 @@ export type StackSummary = {
   rubricName: string | null;
   essayCount: number;
   signedOffCount: number;
+  flaggedCount: number;
+  canvasDomain: string | null;
   status: StackStatus;
   cost: number;
   updatedAt: Date;
@@ -41,6 +44,8 @@ export type StackEssay = {
   pageLabel: string | null;
   fairCopyState: string;
   hasFile: boolean;
+  pullFlag: string | null;
+  pullFlagDetail: string | null;
   cost: number;
 };
 
@@ -53,9 +58,14 @@ export type StackDetail = {
   nameVeil: boolean;
   rubricId: string | null;
   rubricName: string | null;
+  canvasDomain: string | null;
+  canvasAssignmentId: string | null;
+  lastPulledAt: Date | null;
+  className: string | null;
   status: StackStatus;
   cost: number;
   readyCount: number;
+  flaggedCount: number;
   essays: StackEssay[];
 };
 
@@ -81,6 +91,7 @@ export async function listStacks(): Promise<StackSummary[]> {
       assignmentId: submissions.assignmentId,
       status: submissions.status,
       signedOffAt: submissions.signedOffAt,
+      pullFlag: submissions.pullFlag,
     })
     .from(submissions)
     .where(inArray(submissions.assignmentId, ids));
@@ -123,6 +134,8 @@ export async function listStacks(): Promise<StackSummary[]> {
       signedOffCount: essays.filter(
         (essay) => essay.signedOffAt || essay.status === "signed_off",
       ).length,
+      flaggedCount: essays.filter((essay) => Boolean(essay.pullFlag)).length,
+      canvasDomain: row.canvasDomain,
       status: deriveStackStatus(essays.map((essay) => essay.status)),
       cost: costByStack.get(row.id) ?? 0,
       updatedAt: row.updatedAt,
@@ -150,6 +163,15 @@ export async function getStack(id: string): Promise<StackDetail | null> {
     .where(eq(aiRuns.assignmentId, id));
   const choice = resolveRubric(row);
   const rubric = choice.rubricId ? await getRubric(choice.rubricId) : null;
+  const klass = row.classId
+    ? (
+        await db
+          .select({ name: classes.name })
+          .from(classes)
+          .where(eq(classes.id, row.classId))
+          .limit(1)
+      )[0]
+    : null;
   return {
     id: row.id,
     title: row.title,
@@ -159,9 +181,14 @@ export async function getStack(id: string): Promise<StackDetail | null> {
     nameVeil: row.nameVeil,
     rubricId: rubric?.status === "ready" ? rubric.id : null,
     rubricName: rubric?.status === "ready" ? rubric.name : null,
+    canvasDomain: row.canvasDomain,
+    canvasAssignmentId: row.canvasAssignmentId,
+    lastPulledAt: row.lastPulledAt,
+    className: klass?.name ?? null,
     status: deriveStackStatus(essays.map((essay) => essay.status)),
     cost: Number(costRow?.total ?? 0),
     readyCount: essays.filter((essay) => essay.status === "ready").length,
+    flaggedCount: essays.filter((essay) => Boolean(essay.pullFlag)).length,
     essays: essays.map((essay) => ({
       id: essay.id,
       studentName: essay.studentName,
@@ -173,6 +200,8 @@ export async function getStack(id: string): Promise<StackDetail | null> {
       pageLabel: essay.pageLabel,
       fairCopyState: essay.fairCopyState,
       hasFile: Boolean(essay.fileKey),
+      pullFlag: essay.pullFlag,
+      pullFlagDetail: essay.pullFlagDetail,
       cost: costs.get(essay.id) ?? 0,
     })),
   };

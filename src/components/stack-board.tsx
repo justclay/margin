@@ -57,6 +57,16 @@ export async function StackBoard() {
                 <tr key={stack.id}>
                   <td>
                     <Link href={`/stacks/${stack.id}`}>{stack.title}</Link>
+                    {stack.canvasDomain ? (
+                      <div className="quiet">From Canvas · {stack.canvasDomain}</div>
+                    ) : null}
+                    {stack.flaggedCount > 0 ? (
+                      <div className="quiet">
+                        {stack.flaggedCount === 1
+                          ? "1 essay needs a look"
+                          : `${stack.flaggedCount} essays need a look`}
+                      </div>
+                    ) : null}
                   </td>
                   <td>{stack.rubricName ?? "No rubric yet"}</td>
                   <td>{stack.essayCount}</td>

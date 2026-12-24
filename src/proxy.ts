@@ -6,8 +6,9 @@ const PUBLIC_PATHS = new Set(["/sign-in", "/api/health", "/api/auth/sign-out"]);
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get(SESSION_COOKIE)?.value;
+  const extensionApi = pathname.startsWith("/api/extension/");
 
-  if (!token && !PUBLIC_PATHS.has(pathname)) {
+  if (!token && !PUBLIC_PATHS.has(pathname) && !extensionApi) {
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
     if (pathname !== "/") url.searchParams.set("from", pathname);

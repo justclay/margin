@@ -5,7 +5,15 @@ const config = [
   ...nextCore,
   ...nextTs,
   {
-    ignores: ["drizzle/**", "data/**", "coverage/**", "next-env.d.ts"],
+    ignores: [
+      "drizzle/**",
+      "data/**",
+      "coverage/**",
+      "next-env.d.ts",
+      "extension/dist/**",
+      "extension/**",
+      "scripts/**",
+    ],
   },
 ];
 

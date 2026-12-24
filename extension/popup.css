@@ -1,0 +1,84 @@
+:root {
+  color-scheme: light;
+  --bg: #f7f3ea;
+  --surface: #fbf8f2;
+  --ink: #3a352f;
+  --soft: #665f55;
+  --rule: #e3cfc5;
+  --brick: #9c5b4b;
+  --line: #e6dfd2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  width: 320px;
+  padding: 1rem 1rem 1.1rem;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    14px/1.45 Inter,
+    system-ui,
+    sans-serif;
+}
+
+h1 {
+  font:
+    500 1.45rem/1.15 Newsreader,
+    Georgia,
+    serif;
+  margin: 0.15rem 0 0.2rem;
+}
+
+.kicker {
+  margin: 0;
+  color: var(--soft);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+
+.quiet {
+  color: var(--soft);
+  margin: 0.25rem 0 0.8rem;
+}
+
+label {
+  display: block;
+  margin: 0.65rem 0;
+}
+
+input {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0.45rem 0.55rem;
+  font: inherit;
+}
+
+button {
+  appearance: none;
+  border: 1px solid var(--rule);
+  background: #f4e7e1;
+  color: #8e5142;
+  border-radius: 999px;
+  padding: 0.4rem 0.8rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.quiet-btn {
+  background: transparent;
+}
+
+ul {
+  padding-left: 1.1rem;
+  color: var(--soft);
+}

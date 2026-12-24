@@ -6,7 +6,8 @@ import { FirstPassButton } from "@/components/first-pass-button";
 import { HandInForm } from "@/components/hand-in-form";
 import { PageHeader } from "@/components/page-header";
 import { RemoveEssay } from "@/components/remove-essay";
-import { formatCost } from "@/lib/format";
+import { pullFlagLabel } from "@/lib/canvas/flags";
+import { formatCost, formatWhen } from "@/lib/format";
 import { geminiConfigured } from "@/lib/env";
 import { listRubrics } from "@/lib/rubric/store";
 import { getStack } from "@/lib/stack/store";
@@ -53,13 +54,30 @@ export default async function StackDetailPage({
           can still add hand-ins, check the text, and enter marks by hand.
         </p>
       ) : null}
+      {stack.flaggedCount > 0 ? (
+        <p className="banner" role="status">
+          {stack.flaggedCount === 1
+            ? "1 essay came in without a readable paper, or Canvas has a newer turn-in after sign off."
+            : `${stack.flaggedCount} essays came in without a readable paper, or Canvas has a newer turn-in after sign off.`}
+        </p>
+      ) : null}
       <dl className="kv">
+        {stack.canvasDomain ? (
+          <>
+            <dt>Canvas</dt>
+            <dd>
+              {stack.className ? `${stack.className} · ` : ""}
+              {stack.canvasDomain}
+              {stack.lastPulledAt ? ` · pulled ${formatWhen(stack.lastPulledAt)}` : ""}
+            </dd>
+          </>
+        ) : null}
         <dt>Rubric</dt>
         <dd>
           {stack.rubricId && stack.rubricName ? (
             <Link href={`/rubrics/${stack.rubricId}`}>{stack.rubricName}</Link>
           ) : (
-            "No rubric yet"
+            "No rubric yet. Choose one from the shelf or upload a file."
           )}
         </dd>
         <dt>Voice</dt>
@@ -141,6 +159,9 @@ export default async function StackDetailPage({
                     <span className="badge">
                       {essayStatusLabel(essay.status, essay.secondLook)}
                     </span>
+                    {essay.pullFlag ? (
+                      <span className="badge">{pullFlagLabel(essay.pullFlag)}</span>
+                    ) : null}
                     {essay.pageLabel ? <span>Pages {essay.pageLabel}</span> : null}
                     <span>{formatCost(essay.cost)}</span>
                     {fairCopy ? (
@@ -149,7 +170,11 @@ export default async function StackDetailPage({
                       </Link>
                     ) : null}
                   </p>
-                  {essay.intakeNote ? <p className="quiet">{essay.intakeNote}</p> : null}
+                  {essay.pullFlagDetail ? (
+                    <p className="quiet">{essay.pullFlagDetail}</p>
+                  ) : essay.intakeNote ? (
+                    <p className="quiet">{essay.intakeNote}</p>
+                  ) : null}
                   {essay.gradingError ? (
                     <p className="quiet">{essay.gradingError}</p>
                   ) : null}

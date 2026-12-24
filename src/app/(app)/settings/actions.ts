@@ -3,8 +3,10 @@
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { requireUser } from "@/lib/auth/current-user";
+import { normalizeCanvasDomain, parseDomainList } from "@/lib/canvas/domains";
 import { getDb } from "@/lib/db";
 import { settings } from "@/lib/db/schema";
+import { issuePairingCode, revokeDevice } from "@/lib/extension/pairing";
 import { ensureSettings, SETTINGS_ID } from "@/lib/settings";
 
 export async function saveSettingsAction(formData: FormData) {
@@ -18,10 +20,8 @@ export async function saveSettingsAction(formData: FormData) {
       : alert != null && Number.isFinite(alert) && alert >= 0
         ? alert
         : current.spendingAlertUsd;
-  const domain = String(formData.get("canvasDomain") ?? "")
-    .trim()
-    .replace(/^https?:\/\//, "")
-    .replace(/\/$/, "");
+  const domain = normalizeCanvasDomain(String(formData.get("canvasDomain") ?? ""));
+  const extraDomains = parseDomainList(String(formData.get("canvasExtraDomains") ?? ""));
   const model = String(formData.get("model") ?? "").trim();
   const voice = String(formData.get("voice") ?? "").trim();
 
@@ -34,9 +34,39 @@ export async function saveSettingsAction(formData: FormData) {
       spendingAlertUsd,
       nameVeil: formData.get("nameVeil") === "on",
       canvasDomain: domain || current.canvasDomain,
+      canvasExtraDomains: extraDomains.filter(
+        (item) => item !== (domain || current.canvasDomain),
+      ),
       updatedAt: new Date(),
     })
     .where(eq(settings.id, SETTINGS_ID));
 
+  redirect("/settings?saved=1");
+}
+
+export async function createPairingCodeAction(
+  _previous: { error: string; code: string; expiresAt: string },
+  formData: FormData,
+): Promise<{ error: string; code: string; expiresAt: string }> {
+  const user = await requireUser();
+  try {
+    const issued = await issuePairingCode({
+      userId: user.id,
+      label: String(formData.get("label") ?? "Chrome"),
+    });
+    return {
+      error: "",
+      code: issued.code,
+      expiresAt: issued.expiresAt.toISOString(),
+    };
+  } catch {
+    return { error: "Margin could not make a pairing code.", code: "", expiresAt: "" };
+  }
+}
+
+export async function revokeDeviceAction(formData: FormData) {
+  const user = await requireUser();
+  const id = String(formData.get("id") ?? "");
+  if (id) await revokeDevice({ userId: user.id, deviceId: id });
   redirect("/settings?saved=1");
 }

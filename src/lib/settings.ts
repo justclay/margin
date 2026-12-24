@@ -24,6 +24,7 @@ export async function ensureSettings() {
     spendingAlertUsd: 5,
     nameVeil: true,
     canvasDomain: "canyons.instructure.com",
+    canvasExtraDomains: [],
   });
   const [created] = await db
     .select()
