@@ -110,12 +110,19 @@ export const classes = mysqlTable(
   "classes",
   {
     id: primaryId(),
+    canvasDomain: varchar("canvas_domain", { length: 255 }),
     canvasCourseId: varchar("canvas_course_id", { length: 255 }),
     name: text("name").notNull(),
     term: text("term"),
+    lastPulledAt: at("last_pulled_at"),
     createdAt: stamp("created_at"),
   },
-  (table) => [uniqueIndex("classes_canvas_course_id_unique").on(table.canvasCourseId)],
+  (table) => [
+    uniqueIndex("classes_canvas_course_unique").on(
+      table.canvasDomain,
+      table.canvasCourseId,
+    ),
+  ],
 );
 
 export const rubrics = mysqlTable(
@@ -131,6 +138,8 @@ export const rubrics = mysqlTable(
     fileName: text("file_name"),
     fileMime: text("file_mime"),
     pendingAssignmentTitle: text("pending_assignment_title"),
+    canvasDomain: varchar("canvas_domain", { length: 255 }),
+    canvasRubricId: varchar("canvas_rubric_id", { length: 64 }),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: stamp("created_at"),
     updatedAt: stamp("updated_at"),
@@ -138,6 +147,7 @@ export const rubrics = mysqlTable(
   (table) => [
     index("rubrics_source_idx").on(table.source),
     index("rubrics_status_idx").on(table.status),
+    index("rubrics_canvas_rubric_idx").on(table.canvasDomain, table.canvasRubricId),
   ],
 );
 
@@ -155,6 +165,7 @@ export const criteria = mysqlTable(
       .notNull(),
     weight: double("weight"),
     sortOrder: int("sort_order").notNull(),
+    canvasCriterionId: varchar("canvas_criterion_id", { length: 64 }),
   },
   (table) => [index("criteria_rubric_id_idx").on(table.rubricId)],
 );
@@ -165,7 +176,13 @@ export const assignments = mysqlTable(
   {
     id: primaryId(),
     classId: uuid("class_id").references(() => classes.id, { onDelete: "set null" }),
+    canvasDomain: varchar("canvas_domain", { length: 255 }),
+    canvasCourseId: varchar("canvas_course_id", { length: 255 }),
     canvasAssignmentId: varchar("canvas_assignment_id", { length: 255 }),
+    canvasSourceRubricId: varchar("canvas_source_rubric_id", { length: 64 }),
+    pointsPossible: double("points_possible"),
+    gradingType: varchar("grading_type", { length: 32 }),
+    lastPulledAt: at("last_pulled_at"),
     title: text("title").notNull(),
     prompt: mediumtext("prompt"),
     canvasRubricId: uuid("canvas_rubric_id").references(() => rubrics.id, {
@@ -185,7 +202,13 @@ export const assignments = mysqlTable(
     createdAt: stamp("created_at"),
     updatedAt: stamp("updated_at"),
   },
-  (table) => [index("assignments_class_id_idx").on(table.classId)],
+  (table) => [
+    index("assignments_class_id_idx").on(table.classId),
+    uniqueIndex("assignments_canvas_assignment_unique").on(
+      table.canvasDomain,
+      table.canvasAssignmentId,
+    ),
+  ],
 );
 
 export const submissions = mysqlTable(
@@ -196,6 +219,12 @@ export const submissions = mysqlTable(
       .notNull()
       .references(() => assignments.id, { onDelete: "cascade" }),
     canvasUserId: varchar("canvas_user_id", { length: 64 }),
+    canvasSubmissionId: varchar("canvas_submission_id", { length: 64 }),
+    canvasSubmittedAt: at("canvas_submitted_at"),
+    canvasAttempt: int("canvas_attempt"),
+    pullFlag: varchar("pull_flag", { length: 64 }),
+    pullFlagDetail: text("pull_flag_detail"),
+    lastPulledAt: at("last_pulled_at"),
     studentName: text("student_name").notNull(),
     essayText: mediumtext("essay_text"),
     sourceType: varchar("source_type", { length: 32 }).notNull(),
@@ -219,7 +248,10 @@ export const submissions = mysqlTable(
     createdAt: stamp("created_at"),
     updatedAt: stamp("updated_at"),
   },
-  (table) => [index("submissions_assignment_id_idx").on(table.assignmentId)],
+  (table) => [
+    index("submissions_assignment_id_idx").on(table.assignmentId),
+    index("submissions_canvas_user_idx").on(table.assignmentId, table.canvasUserId),
+  ],
 );
 
 export const grades = mysqlTable(
@@ -315,6 +347,10 @@ export const settings = mysqlTable("settings", {
   spendingAlertUsd: double("spending_alert_usd"),
   nameVeil: boolean("name_veil").notNull().default(true),
   canvasDomain: varchar("canvas_domain", { length: 255 }).notNull(),
+  canvasExtraDomains: jsonColumn("canvas_extra_domains")
+    .$type<string[]>()
+    .notNull()
+    .default(emptyJsonArray),
   updatedAt: stamp("updated_at"),
 });
 
@@ -328,10 +364,33 @@ export const deviceTokens = mysqlTable(
     tokenHash: varchar("token_hash", { length: 128 }).notNull(),
     label: varchar("label", { length: 200 }).notNull(),
     approvedAt: at("approved_at"),
+    lastUsedAt: at("last_used_at"),
     revokedAt: at("revoked_at"),
     createdAt: stamp("created_at"),
   },
-  (table) => [uniqueIndex("device_tokens_token_hash_unique").on(table.tokenHash)],
+  (table) => [
+    uniqueIndex("device_tokens_token_hash_unique").on(table.tokenHash),
+    index("device_tokens_user_id_idx").on(table.userId),
+  ],
+);
+
+export const extensionPairingCodes = mysqlTable(
+  "extension_pairing_codes",
+  {
+    id: primaryId(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    codeHash: varchar("code_hash", { length: 128 }).notNull(),
+    label: varchar("label", { length: 200 }).notNull(),
+    expiresAt: at("expires_at").notNull(),
+    usedAt: at("used_at"),
+    createdAt: stamp("created_at"),
+  },
+  (table) => [
+    uniqueIndex("extension_pairing_codes_code_hash_unique").on(table.codeHash),
+    index("extension_pairing_codes_user_id_idx").on(table.userId),
+  ],
 );
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -367,6 +426,7 @@ export const schema = {
   aiRuns,
   settings,
   deviceTokens,
+  extensionPairingCodes,
   usersRelations,
   sessionsRelations,
   rubricsRelations,

@@ -1,6 +1,6 @@
 # Margin
 
-Margin is a private desk for one high-school Language Arts teacher. The desk holds Stacks of essays, a Rubric Shelf, and a first pass that marks against the rubric you chose. Canvas and the browser extension come later.
+Margin is a private desk for one high-school Language Arts teacher. The desk holds Stacks of essays, a Rubric Shelf, and a first pass that marks against the rubric you chose. A Chrome extension can pull an assignment from Canvas into a stack.
 
 ## What you need
 
@@ -44,6 +44,7 @@ pnpm typecheck
 pnpm lint
 pnpm test
 pnpm build
+pnpm ext:build
 pnpm start
 ```
 
@@ -85,10 +86,13 @@ If `DATABASE_URL` is empty, Margin builds a `mysql://` URL from `DB_HOST`, `DB_P
 - Upload a PDF, `.docx`, text file, or photo. Margin reads it and waits for a confirmation before the rubric is placed on the shelf.
 - Stacks: an assignment, a rubric, voice, and a name veil. Hand-ins can be pasted, or they can arrive as `.docx`, `.txt`, PDF, or a photo. A combined PDF can be split by page range.
 - Scanned pages get a Fair copy check before First pass. First pass writes marks, evidence quotes, and margin notes. The teacher edits them and signs off.
-- An assignment can point at a Canvas rubric, an uploaded rubric, and a shelf rubric. Grading uses them in that order. Canvas itself is not connected yet.
+- An assignment can point at a Canvas rubric, an uploaded rubric, and a shelf rubric. Grading uses them in that order.
+- Settings can pair a Chrome extension with a short-lived code. The extension pulls a Canvas assignment into a stack, or catches up later turn-ins, using the teacher’s Canvas session.
 - `GET /api/health` for the process monitor.
 
-Not in this pass: Canvas sync, the Chrome extension, and a public sign-up page. Sample essays load only when you press Load sample Stack. They are not inserted by `pnpm db:seed`.
+Not in this pass: posting marks back to Canvas, and a public sign-up page. Sample essays load only when you press Load sample Stack. They are not inserted by `pnpm db:seed`.
+
+Build the extension with `pnpm ext:build`, then load `extension/dist` unpacked. See [extension/README.md](extension/README.md).
 
 ## Appearance
 
@@ -96,4 +100,4 @@ Day is the default paper palette. Lamplight is the dim evening palette. The swit
 
 ## Deploying
 
-See [DEPLOY.md](DEPLOY.md) for the xCloud steps. See [docs/canvas-sandbox.md](docs/canvas-sandbox.md) for a local Canvas to use later with the extension.
+See [DEPLOY.md](DEPLOY.md) for the xCloud steps. See [docs/canvas-sandbox.md](docs/canvas-sandbox.md) for a local Canvas to use with the extension.

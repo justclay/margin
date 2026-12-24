@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Margin</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <p class="kicker">Margin</p>
+      <h1>Canvas pull</h1>
+      <p id="account" class="quiet">Not paired</p>
+    </header>
+    <label>
+      Margin address
+      <input id="margin-url" type="url" />
+    </label>
+    <section id="pair-form">
+      <label>
+        Device name
+        <input id="device-label" value="Chrome" />
+      </label>
+      <label>
+        Pairing code
+        <input id="pairing-code" autocomplete="off" spellcheck="false" />
+      </label>
+      <button id="pair-button" type="button">Pair this browser</button>
+    </section>
+    <section id="paired-panel" hidden>
+      <button id="unpair-button" type="button" class="quiet-btn">Disconnect</button>
+    </section>
+    <section>
+      <label>
+        Sandbox Canvas domain
+        <input id="sandbox-domain" placeholder="canvas.docker" />
+      </label>
+      <button id="add-sandbox" type="button" class="quiet-btn">Add sandbox</button>
+      <ul id="sandbox-list"></ul>
+    </section>
+    <p id="status" class="quiet"></p>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

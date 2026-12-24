@@ -2,6 +2,8 @@ node_modules
 .next
 out
 dist
+extension/dist
+extension/margin-extension.zip
 .env
 .env.local
 .env.*.local

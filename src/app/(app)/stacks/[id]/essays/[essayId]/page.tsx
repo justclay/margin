@@ -13,6 +13,7 @@ import {
 import { EssaySheet } from "@/components/essay-sheet";
 import { MarksPanel } from "@/components/marks-panel";
 import { PageHeader } from "@/components/page-header";
+import { pullFlagLabel } from "@/lib/canvas/flags";
 import { formatCost, formatPoints } from "@/lib/format";
 import { geminiConfigured } from "@/lib/env";
 import { pointBounds, sumFinalMarks } from "@/lib/marks/sum";
@@ -74,6 +75,9 @@ export default async function ReviewPage({
       </p>
       <PageHeader title={essay.studentName}>
         <span className="badge">{essayStatusLabel(essay.status, essay.secondLook)}</span>
+        {essay.pullFlag ? (
+          <span className="badge">{pullFlagLabel(essay.pullFlag)}</span>
+        ) : null}
       </PageHeader>
       {query.error ? (
         <p className="banner" role="alert">
@@ -81,6 +85,7 @@ export default async function ReviewPage({
         </p>
       ) : null}
       {query.saved ? <p className="saved-note">Saved.</p> : null}
+      {essay.pullFlagDetail ? <p className="banner">{essay.pullFlagDetail}</p> : null}
       {essay.secondLook && essay.status !== "signed_off" ? (
         <p className="note">
           Second look{essay.secondLookReason ? ` · ${essay.secondLookReason}` : ""}
