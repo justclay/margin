@@ -31,6 +31,8 @@ export type StackSummary = {
   status: StackStatus;
   cost: number;
   updatedAt: Date;
+  pausedSubmissionId: string | null;
+  pausedAt: Date | null;
 };
 
 export type StackEssay = {
@@ -67,6 +69,8 @@ export type StackDetail = {
   readyCount: number;
   flaggedCount: number;
   signedOffCount: number;
+  pausedSubmissionId: string | null;
+  pausedAt: Date | null;
   essays: StackEssay[];
 };
 
@@ -140,6 +144,8 @@ export async function listStacks(): Promise<StackSummary[]> {
       status: deriveStackStatus(essays.map((essay) => essay.status)),
       cost: costByStack.get(row.id) ?? 0,
       updatedAt: row.updatedAt,
+      pausedSubmissionId: row.pausedSubmissionId,
+      pausedAt: row.pausedAt,
     };
   });
 }
@@ -193,6 +199,8 @@ export async function getStack(id: string): Promise<StackDetail | null> {
     signedOffCount: essays.filter(
       (essay) => essay.signedOffAt || essay.status === "signed_off",
     ).length,
+    pausedSubmissionId: row.pausedSubmissionId,
+    pausedAt: row.pausedAt,
     essays: essays.map((essay) => ({
       id: essay.id,
       studentName: essay.studentName,
@@ -844,4 +852,75 @@ async function loadOwned(
   if (!essay) return { ok: false, error: "That hand-in is no longer in the stack." };
   const loaded = await stackRubric(essay.assignmentId);
   return { ok: true, essay, rubric: loaded?.rubric ?? null };
+}
+
+export async function listStackEssays(stackId: string) {
+  return getDb()
+    .select({
+      id: submissions.id,
+      studentName: submissions.studentName,
+      status: submissions.status,
+      secondLook: submissions.secondLook,
+      signedOffAt: submissions.signedOffAt,
+    })
+    .from(submissions)
+    .where(eq(submissions.assignmentId, stackId))
+    .orderBy(asc(submissions.createdAt));
+}
+
+export async function pauseStack(
+  stackId: string,
+  submissionId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const essay = await getSubmission(submissionId);
+  if (!essay || essay.assignmentId !== stackId) {
+    return { ok: false, error: "That essay is no longer in the stack." };
+  }
+  await getDb()
+    .update(assignments)
+    .set({
+      pausedSubmissionId: submissionId,
+      pausedAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .where(eq(assignments.id, stackId));
+  return { ok: true };
+}
+
+export async function clearPause(stackId: string): Promise<void> {
+  await getDb()
+    .update(assignments)
+    .set({ pausedSubmissionId: null, pausedAt: null, updatedAt: new Date() })
+    .where(eq(assignments.id, stackId));
+}
+
+export async function listPausedStacks(): Promise<
+  {
+    id: string;
+    title: string;
+    pausedSubmissionId: string;
+    pausedAt: Date | null;
+  }[]
+> {
+  const rows = await getDb()
+    .select({
+      id: assignments.id,
+      title: assignments.title,
+      pausedSubmissionId: assignments.pausedSubmissionId,
+      pausedAt: assignments.pausedAt,
+    })
+    .from(assignments)
+    .orderBy(desc(assignments.pausedAt));
+  return rows.flatMap((row) =>
+    row.pausedSubmissionId
+      ? [
+          {
+            id: row.id,
+            title: row.title,
+            pausedSubmissionId: row.pausedSubmissionId,
+            pausedAt: row.pausedAt,
+          },
+        ]
+      : [],
+  );
 }

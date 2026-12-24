@@ -6,7 +6,9 @@ export function EssaySheet({ text, quotes }: { text: string; quotes: string[] })
     <article className="essay-sheet reading">
       {pieces.map((piece, index) =>
         piece.marked ? (
-          <mark key={index}>{piece.text}</mark>
+          <mark key={index} data-anchor={piece.ids.join(" ")}>
+            {piece.text}
+          </mark>
         ) : (
           <span key={index}>{piece.text}</span>
         ),

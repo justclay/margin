@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Newsreader } from "next/font/google";
+import { Atkinson_Hyperlegible, Inter, Newsreader } from "next/font/google";
 import { cookies } from "next/headers";
 import { parseTheme, THEME_COOKIE } from "@/lib/auth/constants";
 import { getCurrentUser } from "@/lib/auth/current-user";
@@ -9,6 +9,12 @@ const sans = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swa
 const serif = Newsreader({
   subsets: ["latin"],
   variable: "--font-newsreader",
+  display: "swap",
+});
+const clear = Atkinson_Hyperlegible({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-clear",
   display: "swap",
 });
 
@@ -36,7 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang="en"
       data-theme={theme ?? undefined}
-      className={`${sans.variable} ${serif.variable}`}
+      className={`${sans.variable} ${serif.variable} ${clear.variable}`}
       suppressHydrationWarning
     >
       <head>

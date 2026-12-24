@@ -5,6 +5,9 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth/current-user";
 import { makeFairCopy } from "@/lib/faircopy/run";
 import { gradeThisEssay } from "@/lib/grading/run";
+import { geminiConfigured } from "@/lib/env";
+import { stackIsFinished } from "@/lib/review/finish";
+import { nextUnsignedEssay } from "@/lib/review/rail";
 import { ingestRubricFile } from "@/lib/rubric/ingest";
 import { listRubrics } from "@/lib/rubric/store";
 import {
@@ -32,6 +35,7 @@ import {
   signOffEssay,
   updateNote,
   getSubmission,
+  listStackEssays,
 } from "@/lib/stack/store";
 import type { VoiceLength, VoiceTone } from "@/lib/stack/voice";
 
@@ -329,7 +333,15 @@ export async function signOffAction(formData: FormData) {
   const result = await signOffEssay(essayId);
   if (!result.ok)
     redirect(`${essayPath(stackId, essayId)}?error=${encodeURIComponent(result.error)}`);
-  redirect(`${essayPath(stackId, essayId)}?saved=1`);
+  const essays = (await listStackEssays(stackId)).map((essay) => ({
+    id: essay.id,
+    studentName: essay.studentName,
+    status: essay.status,
+    secondLook: essay.secondLook,
+  }));
+  if (stackIsFinished(essays)) redirect(`/stacks/${stackId}/finished`);
+  const next = nextUnsignedEssay(essays, essayId);
+  redirect(next ? essayPath(stackId, next.id) : essayPath(stackId, essayId));
 }
 
 export async function clearSignOffAction(formData: FormData) {
@@ -401,7 +413,7 @@ export async function saveFairCopyAction(formData: FormData) {
 }
 
 export async function approveFairCopyAction(formData: FormData) {
-  await requireUser();
+  const user = await requireUser();
   const stackId = stackIdOf(formData.get("stackId"));
   const essayId = stackIdOf(formData.get("essayId"));
   if (!stackId || !essayId) redirect("/stack");
@@ -410,6 +422,9 @@ export async function approveFairCopyAction(formData: FormData) {
     redirect(
       `${essayPath(stackId, essayId, "/fair-copy")}?error=${encodeURIComponent(result.error)}`,
     );
+  }
+  if (geminiConfigured()) {
+    await gradeThisEssay({ stackId, submissionId: essayId, userId: user.id });
   }
   redirect(essayPath(stackId, essayId));
 }

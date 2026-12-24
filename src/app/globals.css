@@ -16,6 +16,7 @@
   --line: #e6dfd2;
   --serif: var(--font-newsreader), Georgia, "Iowan Old Style", "Palatino Linotype", serif;
   --sans: var(--font-inter), system-ui, sans-serif;
+  --clear: var(--font-clear), "Atkinson Hyperlegible", "Lexend", system-ui, sans-serif;
   --radius: 14px;
   color-scheme: light;
 }
@@ -193,6 +194,24 @@ a:hover {
 }
 .main-inner {
   max-width: 960px;
+}
+.main:has(.review-desk) .main-inner,
+.main:has(.fair-split) .main-inner,
+.main:has(.finish-screen) .main-inner {
+  max-width: none;
+}
+.shell:has(.review-desk),
+.shell:has(.fair-split) {
+  background: var(--bg);
+}
+.shell:has(.review-desk) .sidebar,
+.shell:has(.fair-split) .sidebar {
+  display: none;
+}
+.shell:has(.review-desk) .main,
+.shell:has(.fair-split) .main {
+  margin-left: 0;
+  padding: 1.1rem 1.3rem 1.4rem;
 }
 .narrow {
   max-width: 40rem;
@@ -609,6 +628,7 @@ mark.flagged {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   min-height: 24rem;
+  max-height: calc(100vh - 16rem);
   overflow: auto;
   padding: 0.6rem;
 }
@@ -688,6 +708,272 @@ code {
   color: var(--soft);
   font-size: 0.9rem;
   margin: 0.8rem 0 0;
+}
+
+.review-desk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.review-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-end;
+}
+.review-panes {
+  display: grid;
+  grid-template-columns: 14.5rem minmax(0, 1fr) 18.5rem;
+  gap: 0.9rem;
+  align-items: stretch;
+  min-height: calc(100vh - 9.5rem);
+}
+.stack-rail,
+.marks-rail,
+.reading-pane {
+  max-height: calc(100vh - 9.5rem);
+  overflow: auto;
+}
+.marks-rail {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.marks-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.marks-rail .sign-off-dock {
+  flex: none;
+  background: var(--surface);
+  padding: 0.75rem 0 0.1rem;
+  border-top: 1px solid var(--line);
+}
+.rail-filter {
+  margin: 0.7rem 0;
+  flex-wrap: wrap;
+}
+.progress-track {
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--sage);
+}
+.time-left {
+  margin: 0.55rem 0 0.8rem;
+}
+.rail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.rail-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.45rem 0.5rem;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.rail-item:hover,
+.rail-item.current {
+  background: var(--sage-tint);
+}
+.pill {
+  font-size: 0.72rem;
+  border-radius: 999px;
+  padding: 0.08rem 0.45rem;
+  background: var(--sage-tint);
+  white-space: nowrap;
+}
+.pill-reading-now {
+  background: var(--highlight);
+  color: var(--highlight-ink);
+}
+.pill-second-look {
+  background: var(--button-fill);
+  color: var(--button-ink);
+}
+.essay-with-margin {
+  display: grid;
+  grid-template-columns: minmax(28rem, 1fr) 1px minmax(12rem, 15rem);
+  gap: 0.85rem;
+  align-items: start;
+}
+.margin-rule {
+  background: var(--rule);
+  min-height: 100%;
+}
+.review-desk .essay-sheet {
+  max-width: 72ch;
+  min-width: 0;
+  line-height: 1.62;
+}
+.reading-small .essay-sheet {
+  font-size: 16.5px;
+}
+.reading-standard .essay-sheet {
+  font-size: 18.5px;
+}
+.reading-large .essay-sheet {
+  font-size: 20.5px;
+}
+.font-clear .essay-sheet,
+.font-clear .reading {
+  font-family: var(--clear);
+}
+.pinned-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.pinned-note {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--rule);
+  border-radius: 0 12px 12px 0;
+  padding: 0.7rem 0.75rem;
+}
+.pinned-note.active,
+mark.mark-active {
+  box-shadow: inset 0 0 0 1px var(--brick);
+}
+.comfort-menu,
+.shortcut-pop {
+  max-width: 28rem;
+}
+.shortcut-pop {
+  position: fixed;
+  right: 1.2rem;
+  bottom: 1.2rem;
+  z-index: 4;
+}
+.shortcut-pop ul {
+  margin: 0.5rem 0 0.8rem;
+  padding-left: 1.1rem;
+}
+.mark-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem 0.6rem;
+  padding: 0.35rem;
+  border-radius: 10px;
+}
+.mark-row.focused {
+  background: var(--sage-tint);
+}
+.mark-focus {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.quote-jump {
+  grid-column: 1 / -1;
+  border: 0;
+  background: transparent;
+  color: var(--soft);
+  text-align: left;
+  padding: 0;
+  font-size: 0.86rem;
+}
+.second-look-flag {
+  background: var(--highlight);
+  color: var(--highlight-ink);
+  border-radius: 10px;
+  padding: 0.45rem 0.6rem;
+  margin: 0.4rem 0 0.7rem;
+}
+.saved-quiet {
+  min-height: 1.2rem;
+  color: var(--sage);
+  font-size: 0.88rem;
+  margin: 0.2rem 0 0.7rem;
+}
+.sign-off {
+  width: 100%;
+}
+.fair-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.scan-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  margin-bottom: 0.6rem;
+}
+.progress-list {
+  list-style: none;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.progress-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  align-items: center;
+}
+.bright-spots {
+  margin-top: 1.4rem;
+}
+.bright-spots ul {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.bright-spots blockquote {
+  margin: 0.2rem 0;
+  padding: 0.55rem 0.7rem;
+  background: var(--highlight);
+  color: var(--highlight-ink);
+  border-radius: 10px;
+}
+.finish-screen .page-title {
+  max-width: 22ch;
+}
+mark.flag-active {
+  box-shadow: inset 0 0 0 1px var(--brick);
+}
+
+@media (max-width: 1100px) {
+  .review-panes,
+  .essay-with-margin,
+  .fair-split {
+    grid-template-columns: 1fr;
+  }
+  .stack-rail,
+  .marks-rail,
+  .reading-pane {
+    max-height: none;
+    overflow: visible;
+  }
+  .margin-rule {
+    display: none;
+  }
 }
 
 @media (max-width: 800px) {

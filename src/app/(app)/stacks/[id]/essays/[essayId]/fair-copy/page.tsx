@@ -18,7 +18,9 @@ export default async function FairCopyPage({
   searchParams: Promise<{ error?: string; saved?: string }>;
 }) {
   const { id, essayId } = await params;
-  if (!z.uuid().safeParse(id).success || !z.uuid().safeParse(essayId).success) notFound();
+  if (!z.uuid().safeParse(id).success || !z.uuid().safeParse(essayId).success) {
+    notFound();
+  }
   const review = await getReview(id, essayId);
   if (!review) notFound();
   const query = await searchParams;
@@ -28,18 +30,20 @@ export default async function FairCopyPage({
     mime.startsWith("image/") && mime !== "image/heic" && mime !== "image/heif";
   const isPdf =
     mime === "application/pdf" || essay.fileName?.toLowerCase().endsWith(".pdf");
-  const isHeic = mime === "image/heic" || mime === "image/heif";
   const transcript = essay.fairCopy ?? "";
   const flags = flagCount(transcript);
+  const kind = !essay.fileKey ? "none" : isImage ? "image" : isPdf ? "pdf" : "file";
 
   return (
     <>
       <p className="kicker">
+        <Link href="/">Desk</Link>
+        {" · "}
         <Link href={`/stacks/${id}`}>{review.stackTitle}</Link>
       </p>
       <PageHeader
         title={`Fair copy · ${essay.studentName}`}
-        lead="The original stays on the left. Correct the transcription on the right, then approve it. First pass reads only the approved fair copy."
+        lead="The original stays on the left. Correct the transcription on the right, then confirm it. First pass reads only the approved Fair copy."
       />
       {query.error ? (
         <p className="banner" role="alert">
@@ -49,7 +53,7 @@ export default async function FairCopyPage({
       {query.saved ? <p className="saved-note">Saved.</p> : null}
       {!geminiConfigured() ? (
         <p className="banner">
-          Turning a scan into a fair copy needs <code>GEMINI_API_KEY</code>. You can still
+          Turning a scan into a Fair copy needs <code>GEMINI_API_KEY</code>. You can still
           type the transcription yourself.
         </p>
       ) : null}
@@ -60,56 +64,26 @@ export default async function FairCopyPage({
           transcription.
         </p>
       ) : null}
-
-      <div className="fair-layout">
-        <div className="scan-frame">
-          {!essay.fileKey ? (
-            <p className="quiet">No file is stored for this hand-in.</p>
-          ) : isImage ? (
-            // The file is a private upload served only to a signed-in session.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={`/api/submissions/${essayId}/file`}
-              alt={`Scan for ${essay.studentName}`}
-            />
-          ) : isPdf ? (
-            <iframe
-              title={`Pages for ${essay.studentName}`}
-              src={`/api/submissions/${essayId}/file`}
-            />
-          ) : isHeic ? (
-            <p>
-              Browsers usually can’t show a HEIC photo.{" "}
-              <a href={`/api/submissions/${essayId}/file?download=1`}>
-                Download the original
-              </a>{" "}
-              if you want to open it elsewhere. The transcription can still be typed here.
-            </p>
-          ) : (
-            <p>
-              <a href={`/api/submissions/${essayId}/file?download=1`}>
-                Download the original file
-              </a>
-            </p>
-          )}
-        </div>
-        <div>
-          {essay.fileKey && geminiConfigured() ? (
-            <form
-              action={transcribeAction}
-              className="page-actions"
-              style={{ marginBottom: "0.8rem" }}
-            >
-              <input type="hidden" name="stackId" value={id} />
-              <input type="hidden" name="essayId" value={essayId} />
-              <button className="btn btn-quiet" type="submit">
-                {transcript ? "Read the scan again" : "Make a fair copy"}
-              </button>
-            </form>
-          ) : null}
-          <FairCopyEditor stackId={id} essayId={essayId} initial={transcript} />
-        </div>
-      </div>
+      {essay.fileKey && geminiConfigured() ? (
+        <form
+          action={transcribeAction}
+          className="page-actions"
+          style={{ marginBottom: "0.8rem" }}
+        >
+          <input type="hidden" name="stackId" value={id} />
+          <input type="hidden" name="essayId" value={essayId} />
+          <button className="btn btn-quiet" type="submit">
+            {transcript ? "Read the scan again" : "Make a Fair copy"}
+          </button>
+        </form>
+      ) : null}
+      <FairCopyEditor
+        stackId={id}
+        essayId={essayId}
+        initial={transcript}
+        studentName={essay.studentName}
+        kind={kind}
+      />
     </>
   );
 }

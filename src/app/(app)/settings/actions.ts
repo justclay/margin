@@ -37,6 +37,13 @@ export async function saveSettingsAction(formData: FormData) {
       canvasExtraDomains: extraDomains.filter(
         (item) => item !== (domain || current.canvasDomain),
       ),
+      readingSize:
+        String(formData.get("readingSize") ?? "") === "small" ||
+        String(formData.get("readingSize") ?? "") === "large"
+          ? String(formData.get("readingSize"))
+          : "standard",
+      readingFont: formData.get("readingClear") === "on" ? "clear" : "serif",
+      breakNudges: formData.get("breakNudges") === "on",
       updatedAt: new Date(),
     })
     .where(eq(settings.id, SETTINGS_ID));
