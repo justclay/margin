@@ -70,6 +70,7 @@
 
 .margin-drawer-pull,
 .margin-drawer-open {
+  margin-right: 0.4rem;
   display: inline-block;
   margin-top: 0.8rem;
   border: 1px solid #e3cfc5;

@@ -22,6 +22,9 @@ async function handleMessage(message: { type?: string; payload?: unknown }) {
   if (message.type === "me") return me();
   if (message.type === "unpair") return unpair();
   if (message.type === "pull") return pull(message.payload);
+  if (message.type === "returnQueue") return returnQueue(message.payload);
+  if (message.type === "returnStatus") return returnStatus(message.payload);
+  if (message.type === "feedbackPdf") return feedbackPdf(message.payload);
   if (message.type === "state") return { ok: true, state: await loadState() };
   return { ok: false, error: "Unknown request." };
 }
@@ -118,6 +121,94 @@ async function pull(payload: unknown) {
     return { ok: false, error: data.error || "Margin could not take this pull." };
   }
   return data;
+}
+
+async function returnQueue(payload: unknown) {
+  const state = await loadState();
+  if (!state.token) {
+    return { ok: false, error: "Pair this browser with Margin first." };
+  }
+  const body = payload as {
+    canvasDomain?: string;
+    courseId?: string;
+    assignmentId?: string;
+    retryFailed?: boolean;
+  };
+  await ensureHost(state.marginUrl);
+  const params = new URLSearchParams({
+    canvasDomain: body.canvasDomain ?? "",
+    courseId: body.courseId ?? "",
+    assignmentId: body.assignmentId ?? "",
+  });
+  if (body.retryFailed) params.set("retry", "failed");
+  const response = await fetch(
+    `${state.marginUrl}/api/extension/return-queue?${params.toString()}`,
+    { headers: { Authorization: `Bearer ${state.token}` } },
+  );
+  const data = (await response.json()) as { ok?: boolean; error?: string };
+  if (response.status === 401) {
+    await saveState({ token: null, userName: null, userEmail: null });
+  }
+  if (!response.ok || !data.ok) {
+    return {
+      ok: false,
+      error: data.error || "Margin has no return queue for this assignment.",
+    };
+  }
+  return data;
+}
+
+async function returnStatus(payload: unknown) {
+  const state = await loadState();
+  if (!state.token) {
+    return { ok: false, error: "Pair this browser with Margin first." };
+  }
+  const body = payload as { stackId?: string };
+  const response = await fetch(
+    `${state.marginUrl}/api/extension/stacks/${body.stackId}/return-status`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${state.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+  const data = (await response.json()) as { ok?: boolean; error?: string };
+  if (!response.ok || !data.ok) {
+    return {
+      ok: false,
+      error: data.error || "Margin could not save that return result.",
+    };
+  }
+  return data;
+}
+
+async function feedbackPdf(payload: unknown) {
+  const state = await loadState();
+  if (!state.token) {
+    return { ok: false, error: "Pair this browser with Margin first." };
+  }
+  const body = payload as { stackId?: string; submissionId?: string };
+  const response = await fetch(
+    `${state.marginUrl}/api/extension/stacks/${body.stackId}/feedback-pdf?submissionId=${body.submissionId ?? ""}`,
+    { headers: { Authorization: `Bearer ${state.token}` } },
+  );
+  if (!response.ok) {
+    return { ok: false, error: "The feedback PDF could not be made." };
+  }
+  const buffer = new Uint8Array(await response.arrayBuffer());
+  return { ok: true, bytesBase64: bytesToBase64(buffer) };
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
 }
 
 async function ensureHost(marginUrl: string) {

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Margin",
-  "version": "0.3.0",
-  "description": "Pull essays and rubrics from Canvas into Margin.",
+  "version": "0.4.0",
+  "description": "Pull essays from Canvas into Margin, then return signed-off marks.",
   "action": {
     "default_title": "Margin",
     "default_popup": "popup.html",

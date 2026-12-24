@@ -66,6 +66,7 @@ export type StackDetail = {
   cost: number;
   readyCount: number;
   flaggedCount: number;
+  signedOffCount: number;
   essays: StackEssay[];
 };
 
@@ -189,6 +190,9 @@ export async function getStack(id: string): Promise<StackDetail | null> {
     cost: Number(costRow?.total ?? 0),
     readyCount: essays.filter((essay) => essay.status === "ready").length,
     flaggedCount: essays.filter((essay) => Boolean(essay.pullFlag)).length,
+    signedOffCount: essays.filter(
+      (essay) => essay.signedOffAt || essay.status === "signed_off",
+    ).length,
     essays: essays.map((essay) => ({
       id: essay.id,
       studentName: essay.studentName,

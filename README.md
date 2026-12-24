@@ -88,9 +88,11 @@ If `DATABASE_URL` is empty, Margin builds a `mysql://` URL from `DB_HOST`, `DB_P
 - Scanned pages get a Fair copy check before First pass. First pass writes marks, evidence quotes, and margin notes. The teacher edits them and signs off.
 - An assignment can point at a Canvas rubric, an uploaded rubric, and a shelf rubric. Grading uses them in that order.
 - Settings can pair a Chrome extension with a short-lived code. The extension pulls a Canvas assignment into a stack, or catches up later turn-ins, using the teacher’s Canvas session.
+- After sign off, **Return to Canvas** shows the confirmation sheet. The extension writes point grades, comments, rubric-row scores, and optional unbranded feedback PDFs back to SpeedGrader.
+- Hand-in also accepts a ZIP of essays or a CSV of names and text. **Take home** downloads a Canvas gradebook CSV, a score sheet, feedback PDFs, and a JSON backup.
 - `GET /api/health` for the process monitor.
 
-Not in this pass: posting marks back to Canvas, and a public sign-up page. Sample essays load only when you press Load sample Stack. They are not inserted by `pnpm db:seed`.
+Not in this pass: a public sign-up page. Sample essays load only when you press Load sample Stack. They are not inserted by `pnpm db:seed`.
 
 Build the extension with `pnpm ext:build`, then load `extension/dist` unpacked. See [extension/README.md](extension/README.md).
 

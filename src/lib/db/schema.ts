@@ -183,6 +183,7 @@ export const assignments = mysqlTable(
     pointsPossible: double("points_possible"),
     gradingType: varchar("grading_type", { length: 32 }),
     lastPulledAt: at("last_pulled_at"),
+    canvasPostManually: boolean("canvas_post_manually"),
     title: text("title").notNull(),
     prompt: mediumtext("prompt"),
     canvasRubricId: uuid("canvas_rubric_id").references(() => rubrics.id, {
@@ -244,6 +245,15 @@ export const submissions = mysqlTable(
     secondLookReason: text("second_look_reason"),
     gradingError: text("grading_error"),
     signedOffAt: at("signed_off_at"),
+    returnStatus: varchar("return_status", { length: 32 })
+      .notNull()
+      .default("not_returned"),
+    returnedAt: at("returned_at"),
+    returnError: text("return_error"),
+    returnedGrade: double("returned_grade"),
+    returnAttempts: int("return_attempts").notNull().default(0),
+    returnedWithPdf: boolean("returned_with_pdf").notNull().default(false),
+    returnIncludePdf: boolean("return_include_pdf").notNull().default(false),
     status: varchar("status", { length: 32 }).notNull().default("received"),
     createdAt: stamp("created_at"),
     updatedAt: stamp("updated_at"),

@@ -207,6 +207,7 @@ async function createCanvasStack(input: {
       pointsPossible: assignment.pointsPossible ?? assignment.points_possible ?? null,
       gradingType: assignment.gradingType ?? assignment.grading_type ?? null,
       postingPolicy: postingPolicy(assignment),
+      canvasPostManually: assignment.post_manually ?? null,
       lastPulledAt: input.now,
       createdBy: input.userId,
       nameVeil: true,
@@ -230,6 +231,7 @@ async function refreshStackMeta(input: {
       pointsPossible: assignment.pointsPossible ?? assignment.points_possible ?? null,
       gradingType: assignment.gradingType ?? assignment.grading_type ?? null,
       postingPolicy: postingPolicy(assignment),
+      canvasPostManually: assignment.post_manually ?? null,
       lastPulledAt: input.now,
       updatedAt: input.now,
     })

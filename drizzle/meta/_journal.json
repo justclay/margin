@@ -22,6 +22,13 @@
       "when": 1798085366041,
       "tag": "0002_canvas_extension",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1798145537763,
+      "tag": "0003_return_to_canvas",
+      "breakpoints": true
     }
   ]
 }
