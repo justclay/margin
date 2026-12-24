@@ -5,6 +5,7 @@ import { attachRubricAction } from "@/app/(app)/stacks/actions";
 import { FirstPassButton } from "@/components/first-pass-button";
 import { HandInForm } from "@/components/hand-in-form";
 import { PageHeader } from "@/components/page-header";
+import { TakeHomePanel } from "@/components/take-home-panel";
 import { RemoveEssay } from "@/components/remove-essay";
 import { pullFlagLabel } from "@/lib/canvas/flags";
 import { formatCost, formatWhen } from "@/lib/format";
@@ -41,6 +42,11 @@ export default async function StackDetailPage({
     <>
       <PageHeader title={stack.title} lead={stack.prompt ?? undefined}>
         <span className="badge">{stackStatusLabel(stack.status)}</span>
+        {stack.signedOffCount > 0 ? (
+          <Link className="btn" href={`/stacks/${stack.id}/return`}>
+            Return to Canvas
+          </Link>
+        ) : null}
       </PageHeader>
       {query.error ? (
         <p className="banner" role="alert">
@@ -189,6 +195,13 @@ export default async function StackDetailPage({
       <div style={{ marginTop: "1.2rem" }}>
         <HandInForm stackId={stack.id} />
       </div>
+      <TakeHomePanel
+        stackId={stack.id}
+        essays={stack.essays.length}
+        signedOff={stack.essays
+          .filter((essay) => essay.status === "signed_off")
+          .map((essay) => ({ id: essay.id, studentName: essay.studentName }))}
+      />
     </>
   );
 }

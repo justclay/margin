@@ -56,6 +56,16 @@ The extension reads course and assignment metadata, follows Canvas `Link` pagina
 
 If Canvas returns a login page or 401/403, the drawer asks you to sign in to Canvas again.
 
+## Return to Canvas
+
+1. Sign off essays in Margin. Open **Return to Canvas** on the stack and check grades, comments, rubric rows, and the optional feedback PDF.
+2. Open the same Canvas assignment or SpeedGrader.
+3. Use **Return to Canvas** in the drawer. The drawer shows how many signed-off essays are ready, how many already returned, and how many failed.
+4. The extension writes one student at a time, with a short pause between students, using the Canvas session and `X-CSRF-Token`. It does not send Margin headers, Margin links, or branded PDF names.
+5. If a student fails, use **Retry failed**. Already returned students are not sent again.
+
+Optional feedback PDFs upload as SpeedGrader comment attachments. If the file upload fails, the grade and comment still go, and the student row notes the missing file.
+
 ## Sandbox Canvas
 
 School Canvas is `canyons.instructure.com`. For a machine without that login, use either:

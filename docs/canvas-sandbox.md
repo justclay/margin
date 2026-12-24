@@ -27,6 +27,17 @@ Then:
 
 The mock is not a full Canvas. It exists so Justin can click through the pull on a Chromebook, PC, or Mac without Canyons access.
 
+### Return to Canvas on the mock
+
+1. Pull the mock assignment, mark and sign off at least one essay in Margin.
+2. Open **Return to Canvas** on the stack and check the confirmation sheet. Unsigned essays stay out.
+3. Open the mock assignment again and use **Return to Canvas** in the drawer.
+4. Reload the mock page. Returned grades, comments, rubric rows, and any uploaded feedback PDF names appear under each student.
+
+The mock sets a `_csrf_token` cookie and rejects a `PUT` that does not send the matching `X-CSRF-Token`. Tick **Simulate a failed return for Jordan Ellis** to try **Retry failed**. Already returned students are left alone.
+
+CSV and ZIP hand-in, plus Take home downloads, work on any stack and do not need Canvas.
+
 ## Docker Canvas
 
 The steps follow Instructure’s own Docker development guide in the [canvas-lms](https://github.com/instructure/canvas-lms) repository (`doc/docker/developing_with_docker.md` and `script/docker_dev_setup.sh`). That setup changes. If a command below fails, trust the copy of the guide in the commit you cloned.

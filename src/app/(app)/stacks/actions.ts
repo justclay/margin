@@ -7,7 +7,15 @@ import { makeFairCopy } from "@/lib/faircopy/run";
 import { gradeThisEssay } from "@/lib/grading/run";
 import { ingestRubricFile } from "@/lib/rubric/ingest";
 import { listRubrics } from "@/lib/rubric/store";
-import { addPastedEssay, addSplitPdf, addUploadedEssay } from "@/lib/stack/intake";
+import {
+  addCsvHandIn,
+  addPastedEssay,
+  addSplitPdf,
+  addUploadedEssay,
+  addZipHandIn,
+} from "@/lib/stack/intake";
+import { previewZipHandIn } from "@/lib/handin/zip";
+import { markRetryFailed, savePdfChoices } from "@/lib/return/status";
 import {
   addNote,
   approveFairCopy,
@@ -182,6 +190,99 @@ export async function splitPdfAction(
     redirect(`/stacks/${stackId}?notice=${encodeURIComponent(result.warning)}`);
   }
   redirect(`/stacks/${stackId}`);
+}
+
+export async function csvHandInAction(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireUser();
+  const stackId = stackIdOf(formData.get("stackId"));
+  if (!stackId) return { error: "That stack is no longer on the desk.", warning: "" };
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return { error: "Choose a CSV of student names and essays.", warning: "" };
+  }
+  const result = await addCsvHandIn({
+    stackId,
+    csvText: Buffer.from(await file.arrayBuffer()).toString("utf8"),
+  });
+  if (!result.ok) return { error: result.error, warning: "" };
+  redirect(`/stacks/${stackId}`);
+}
+
+export async function zipPreviewAction(
+  _state: FormState & {
+    items?: { filename: string; suggestedName: string }[];
+    zipBase64?: string;
+  },
+  formData: FormData,
+): Promise<
+  FormState & {
+    items?: { filename: string; suggestedName: string }[];
+    zipBase64?: string;
+  }
+> {
+  await requireUser();
+  const stackId = stackIdOf(formData.get("stackId"));
+  if (!stackId) return { error: "That stack is no longer on the desk.", warning: "" };
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return { error: "Choose a ZIP of student essays.", warning: "" };
+  }
+  const data = Buffer.from(await file.arrayBuffer());
+  const preview = previewZipHandIn(data);
+  if (!preview.ok) return { error: preview.error, warning: "" };
+  return {
+    error: "",
+    warning: "",
+    items: preview.items.map((item) => ({
+      filename: item.filename,
+      suggestedName: item.suggestedName,
+    })),
+    zipBase64: data.toString("base64"),
+  };
+}
+
+export async function zipHandInAction(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  await requireUser();
+  const stackId = stackIdOf(formData.get("stackId"));
+  if (!stackId) return { error: "That stack is no longer on the desk.", warning: "" };
+  const zipBase64 = String(formData.get("zipBase64") ?? "");
+  if (!zipBase64) return { error: "Choose the ZIP again.", warning: "" };
+  const names: Record<string, string> = {};
+  for (const [key, value] of formData.entries()) {
+    if (key.startsWith("name:")) names[key.slice("name:".length)] = String(value);
+  }
+  const result = await addZipHandIn({
+    stackId,
+    data: Buffer.from(zipBase64, "base64"),
+    names,
+  });
+  if (!result.ok) return { error: result.error, warning: "" };
+  redirect(`/stacks/${stackId}`);
+}
+
+export async function saveReturnPdfAction(formData: FormData) {
+  await requireUser();
+  const stackId = stackIdOf(formData.get("stackId"));
+  if (!stackId) redirect("/stack");
+  const includePdf = formData.get("includePdf") === "on";
+  await savePdfChoices({ stackId, includePdf });
+  redirect(`/stacks/${stackId}/return`);
+}
+
+export async function retryFailedReturnsAction(formData: FormData) {
+  await requireUser();
+  const stackId = stackIdOf(formData.get("stackId"));
+  if (!stackId) redirect("/stack");
+  await markRetryFailed(stackId);
+  redirect(
+    `/stacks/${stackId}/return?notice=${encodeURIComponent("Failed returns are ready to try again.")}`,
+  );
 }
 
 export async function removeEssayAction(formData: FormData) {

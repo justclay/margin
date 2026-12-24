@@ -6,6 +6,11 @@ import {
   rubricPayload,
 } from "./canvas";
 import { assignmentIdsFromUrl } from "./parse";
+import {
+  CanvasSessionError as ReturnSessionError,
+  returnSignedOffWork,
+  type ReturnSubmission,
+} from "./return";
 
 const ROOT_ID = "margin-pull-root";
 
@@ -46,12 +51,29 @@ async function openDrawer(ids: { courseId: string; assignmentId: string }) {
     const state = (await chrome.runtime.sendMessage({ type: "state" })) as {
       state?: { token?: string | null };
     };
+    const queue = state.state?.token
+      ? ((await chrome.runtime.sendMessage({
+          type: "returnQueue",
+          payload: {
+            canvasDomain: location.host,
+            courseId: ids.courseId,
+            assignmentId: ids.assignmentId,
+          },
+        })) as QueueResult)
+      : null;
     setDrawer(drawer, {
       preview,
       paired: Boolean(state.state?.token),
       actionLabel: "Pull into Margin",
+      queue,
       onPull: () => {
         void runPull(drawer, ids, bundle);
+      },
+      onReturn: () => {
+        void runReturn(drawer, ids, preview, false);
+      },
+      onRetry: () => {
+        void runReturn(drawer, ids, preview, true);
       },
     });
     const me = (await chrome.runtime.sendMessage({ type: "me" })) as { ok?: boolean };
@@ -159,6 +181,134 @@ async function runPull(
   }
 }
 
+async function runReturn(
+  drawer: HTMLElement,
+  ids: { courseId: string; assignmentId: string },
+  preview: ReturnType<typeof previewFromBundle>,
+  retryFailed: boolean,
+) {
+  setDrawer(drawer, {
+    preview,
+    paired: true,
+    status: retryFailed ? "Loading failed returns…" : "Loading signed-off essays…",
+  });
+  const queue = (await chrome.runtime.sendMessage({
+    type: "returnQueue",
+    payload: {
+      canvasDomain: location.host,
+      courseId: ids.courseId,
+      assignmentId: ids.assignmentId,
+      retryFailed,
+    },
+  })) as QueueResult;
+  if (!queue.ok || !queue.stackId) {
+    setDrawer(drawer, {
+      preview,
+      error: queue.error || "Margin has no signed-off essays ready to return.",
+    });
+    return;
+  }
+  const rows = (queue.submissions ?? []) as ReturnSubmission[];
+  if (rows.length === 0) {
+    setDrawer(drawer, {
+      preview,
+      queue,
+      error: retryFailed
+        ? "No failed returns are waiting."
+        : "No signed-off essays are ready to return.",
+    });
+    return;
+  }
+  try {
+    const results = await returnSignedOffWork({
+      origin: location.origin,
+      courseId: ids.courseId,
+      assignmentId: ids.assignmentId,
+      submissions: rows,
+      deps: {
+        fetch: fetch.bind(globalThis),
+        cookieHeader: () => document.cookie,
+        loadPdf: async (row) => {
+          const pdf = (await chrome.runtime.sendMessage({
+            type: "feedbackPdf",
+            payload: { stackId: queue.stackId, submissionId: row.submissionId },
+          })) as { ok?: boolean; bytesBase64?: string };
+          if (!pdf.ok || !pdf.bytesBase64) return null;
+          return base64ToBytes(pdf.bytesBase64);
+        },
+        onProgress: (index, total) => {
+          setDrawer(drawer, {
+            preview,
+            paired: true,
+            status: `Returning ${index} of ${total}…`,
+          });
+        },
+        onStart: async (row) => {
+          await chrome.runtime.sendMessage({
+            type: "returnStatus",
+            payload: {
+              stackId: queue.stackId,
+              submissionId: row.submissionId,
+              status: "returning",
+            },
+          });
+        },
+        onResult: async (result) => {
+          await chrome.runtime.sendMessage({
+            type: "returnStatus",
+            payload: {
+              stackId: queue.stackId,
+              submissionId: result.submissionId,
+              status: result.status,
+              error: result.error ?? null,
+              httpStatus: result.httpStatus ?? null,
+              postedGrade: result.postedGrade ?? null,
+              withPdf: result.withPdf ?? false,
+            },
+          });
+        },
+      },
+    });
+    const failed = results.filter((row) => row.status === "error").length;
+    const returned = results.filter((row) => row.status === "returned").length;
+    setDrawer(drawer, {
+      preview,
+      paired: true,
+      returnSummary: { returned, failed, total: results.length },
+      queue: {
+        ...queue,
+        failedCount: failed,
+        readyCount: failed,
+      },
+      onRetry:
+        failed > 0
+          ? () => {
+              void runReturn(drawer, ids, preview, true);
+            }
+          : undefined,
+    });
+  } catch (error) {
+    setDrawer(drawer, {
+      preview,
+      error:
+        error instanceof ReturnSessionError || error instanceof CanvasSessionError
+          ? error.message
+          : "The return stopped before every signed-off essay went back.",
+    });
+  }
+}
+
+type QueueResult = {
+  ok?: boolean;
+  error?: string;
+  stackId?: string;
+  readyCount?: number;
+  failedCount?: number;
+  returnedCount?: number;
+  unsignedLeftOut?: number;
+  submissions?: ReturnSubmission[];
+};
+
 function ensureDrawer(): HTMLElement {
   let drawer = document.getElementById("margin-pull-drawer");
   if (drawer) return drawer;
@@ -194,7 +344,11 @@ function setDrawer(
         total: number;
       };
     };
+    queue?: QueueResult | null;
+    returnSummary?: { returned: number; failed: number; total: number };
     onPull?: () => void;
+    onReturn?: () => void;
+    onRetry?: () => void;
   },
 ) {
   drawer.replaceChildren();
@@ -222,6 +376,13 @@ function setDrawer(
           : "No Canvas rubric",
       ),
       line("Submissions", String(view.preview.submissionCount)),
+    );
+  }
+  if (view.queue?.ok) {
+    drawer.append(
+      line("Ready to return", String(view.queue.readyCount ?? 0)),
+      line("Returned", String(view.queue.returnedCount ?? 0)),
+      line("Failed", String(view.queue.failedCount ?? 0)),
     );
   }
   if (view.status) {
@@ -253,13 +414,36 @@ function setDrawer(
       link.textContent = "Open Stack in Margin";
       drawer.append(link);
     }
-  } else if (view.onPull && view.paired !== false) {
-    const pull = document.createElement("button");
-    pull.type = "button";
-    pull.className = "margin-drawer-pull";
-    pull.textContent = view.actionLabel || "Pull into Margin";
-    pull.addEventListener("click", view.onPull);
-    drawer.append(pull);
+  } else if (view.returnSummary) {
+    drawer.append(
+      line("Returned now", String(view.returnSummary.returned)),
+      line("Failed now", String(view.returnSummary.failed)),
+    );
+  } else if (view.paired !== false) {
+    if (view.onPull) {
+      const pull = document.createElement("button");
+      pull.type = "button";
+      pull.className = "margin-drawer-pull";
+      pull.textContent = view.actionLabel || "Pull into Margin";
+      pull.addEventListener("click", view.onPull);
+      drawer.append(pull);
+    }
+    if (view.onReturn && (view.queue?.readyCount ?? 0) > 0) {
+      const send = document.createElement("button");
+      send.type = "button";
+      send.className = "margin-drawer-pull";
+      send.textContent = "Return to Canvas";
+      send.addEventListener("click", view.onReturn);
+      drawer.append(send);
+    }
+  }
+  if (view.onRetry && (view.queue?.failedCount ?? 0) > 0) {
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "margin-drawer-pull";
+    retry.textContent = "Retry failed";
+    retry.addEventListener("click", view.onRetry);
+    drawer.append(retry);
   }
 }
 
@@ -270,4 +454,11 @@ function line(label: string, value: string): HTMLElement {
   strong.textContent = `${label}: `;
   row.append(strong, document.createTextNode(value));
   return row;
+}
+
+function base64ToBytes(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
 }

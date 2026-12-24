@@ -1,4 +1,9 @@
+import { eq } from "drizzle-orm";
+import { getDb } from "@/lib/db";
+import { submissions } from "@/lib/db/schema";
+import { parseHandInCsv } from "@/lib/handin/csv";
 import { extractHandIn } from "@/lib/handin/extract";
+import { previewZipHandIn } from "@/lib/handin/zip";
 import { extractPdfRange } from "@/lib/handin/pdf";
 import { formatPageList, parsePagePlan } from "@/lib/handin/ranges";
 import { isSparseText, readPdfText } from "@/lib/pdf/read";
@@ -122,6 +127,58 @@ export async function addSplitPdf(input: {
       ? `Pages ${formatPageList(parsed.unassigned)} were not given a name, so they were left out.`
       : null;
   return { ok: true, count: parsed.ranges.length, warning };
+}
+
+export async function addCsvHandIn(input: {
+  stackId: string;
+  csvText: string;
+}): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+  const parsed = parseHandInCsv(input.csvText);
+  if (!parsed.ok) return parsed;
+  for (const row of parsed.rows) {
+    const added = await addPastedEssay({
+      stackId: input.stackId,
+      studentName: row.studentName,
+      text: row.text,
+    });
+    if (!added.ok) return added;
+    if (row.studentId) {
+      await getDb()
+        .update(submissions)
+        .set({ canvasUserId: row.studentId.slice(0, 64) })
+        .where(eq(submissions.id, added.id));
+    }
+  }
+  return { ok: true, count: parsed.rows.length };
+}
+
+export async function addZipHandIn(input: {
+  stackId: string;
+  data: Buffer;
+  names: Record<string, string>;
+}): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+  if (input.data.length > HAND_IN_MAX_BYTES * 4) {
+    return { ok: false, error: "That ZIP is over 80 MB." };
+  }
+  const preview = previewZipHandIn(input.data);
+  if (!preview.ok) return preview;
+  let count = 0;
+  for (const file of preview.files) {
+    const studentName =
+      input.names[file.filename]?.trim() ||
+      preview.items.find((item) => item.filename === file.filename)?.suggestedName ||
+      "Student";
+    const added = await addUploadedEssay({
+      stackId: input.stackId,
+      studentName,
+      filename: file.filename,
+      mime: file.mime,
+      data: file.data,
+    });
+    if (!added.ok) return added;
+    count += 1;
+  }
+  return { ok: true, count };
 }
 
 function intakeKind(filename: string, mime: string): string {
