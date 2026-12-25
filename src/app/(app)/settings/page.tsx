@@ -68,6 +68,33 @@ export default async function SettingsPage({
             passes this amount. Grading is never stopped. Leave blank to skip the alert.
           </span>
         </label>
+        <label className="field">
+          <span>Reading size</span>
+          <select name="readingSize" defaultValue={settings.readingSize}>
+            <option value="small">Small</option>
+            <option value="standard">Standard</option>
+            <option value="large">Large</option>
+          </select>
+        </label>
+        <label className="check-row">
+          <input
+            type="checkbox"
+            name="readingClear"
+            defaultChecked={settings.readingFont === "clear"}
+          />
+          <span>Use a clearer reading font on the Review desk.</span>
+        </label>
+        <label className="check-row">
+          <input
+            type="checkbox"
+            name="breakNudges"
+            defaultChecked={settings.breakNudges}
+          />
+          <span>
+            Offer a gentle stretch reminder after 25 minutes of reviewing. Off unless you
+            turn it on.
+          </span>
+        </label>
         <label className="check-row">
           <input type="checkbox" name="nameVeil" defaultChecked={settings.nameVeil} />
           <span>

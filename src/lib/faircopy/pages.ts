@@ -42,7 +42,7 @@ export async function pagesForTranscription(file: {
   };
 }
 
-async function renderPdfPages(
+export async function renderPdfPages(
   data: Buffer,
 ): Promise<{ ok: true; pages: PageImage[]; note: string | null } | null> {
   try {

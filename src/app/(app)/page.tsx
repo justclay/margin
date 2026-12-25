@@ -8,8 +8,10 @@ import {
   hourInTimeZone,
   sourceLabel,
 } from "@/lib/format";
+import { resumeBannerCopy, resumeEssayId } from "@/lib/review/pause";
 import { listRubrics } from "@/lib/rubric/store";
 import { totalPoints } from "@/lib/rubric/schema";
+import { getStack, listPausedStacks } from "@/lib/stack/store";
 
 export const metadata = { title: "Desk" };
 
@@ -18,6 +20,26 @@ export default async function DeskPage() {
   const rubrics = (await listRubrics()).filter((rubric) => rubric.status === "ready");
   const starter = rubrics.find((rubric) => rubric.source === "starter");
   const hour = hourInTimeZone(new Date(), "America/Denver");
+  const paused = await listPausedStacks();
+  const resumeCards = [];
+  for (const item of paused) {
+    const stack = await getStack(item.id);
+    if (!stack) continue;
+    const essays = stack.essays.map((essay) => ({
+      id: essay.id,
+      studentName: essay.studentName,
+      status: essay.status,
+      secondLook: essay.secondLook,
+    }));
+    const copy = resumeBannerCopy({
+      stackTitle: stack.title,
+      essays,
+      pausedSubmissionId: item.pausedSubmissionId,
+    });
+    const essayId = resumeEssayId(essays, item.pausedSubmissionId);
+    if (copy && essayId)
+      resumeCards.push({ copy, href: `/stacks/${item.id}/essays/${essayId}` });
+  }
 
   return (
     <>
@@ -29,6 +51,11 @@ export default async function DeskPage() {
         Stacks are the assignments on the desk. Each one holds its essays, its rubric, and
         the marks that are ready to read.
       </p>
+      {resumeCards.map((card) => (
+        <p key={card.href} className="saved-note">
+          {card.copy} <Link href={card.href}>Pick up where you left off</Link>
+        </p>
+      ))}
       <StackBoard />
       <p style={{ marginTop: "1.2rem" }}>
         <Link href="/rubrics">Rubric Shelf</Link>{" "}

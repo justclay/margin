@@ -2,14 +2,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { attachRubricAction } from "@/app/(app)/stacks/actions";
+import { BrightSpots } from "@/components/bright-spots";
 import { FirstPassButton } from "@/components/first-pass-button";
 import { HandInForm } from "@/components/hand-in-form";
 import { PageHeader } from "@/components/page-header";
+import { PauseStackButton } from "@/components/pause-stack-button";
 import { TakeHomePanel } from "@/components/take-home-panel";
 import { RemoveEssay } from "@/components/remove-essay";
 import { pullFlagLabel } from "@/lib/canvas/flags";
 import { formatCost, formatWhen } from "@/lib/format";
 import { geminiConfigured } from "@/lib/env";
+import { loadBrightSpots } from "@/lib/review/desk";
+import { stackIsFinished } from "@/lib/review/finish";
+import { resumeBannerCopy, resumeEssayId } from "@/lib/review/pause";
 import { listRubrics } from "@/lib/rubric/store";
 import { getStack } from "@/lib/stack/store";
 import { essayStatusLabel, stackStatusLabel } from "@/lib/stack/status";
@@ -37,17 +42,56 @@ export default async function StackDetailPage({
     : (await listRubrics())
         .filter((rubric) => rubric.status === "ready")
         .map((rubric) => ({ id: rubric.id, name: rubric.name }));
+  const rail = stack.essays.map((essay) => ({
+    id: essay.id,
+    studentName: essay.studentName,
+    status: essay.status,
+    secondLook: essay.secondLook,
+  }));
+  const resumeId = resumeEssayId(rail, stack.pausedSubmissionId);
+  const resumeCopy = resumeBannerCopy({
+    stackTitle: stack.title,
+    essays: rail,
+    pausedSubmissionId: stack.pausedSubmissionId,
+  });
+  const finished = stackIsFinished(rail);
+  const spots = finished || stack.signedOffCount > 0 ? await loadBrightSpots(id) : [];
+  const pauseTarget =
+    resumeId ??
+    stack.essays.find((essay) => essay.status !== "signed_off")?.id ??
+    stack.essays[0]?.id;
 
   return (
     <>
       <PageHeader title={stack.title} lead={stack.prompt ?? undefined}>
         <span className="badge">{stackStatusLabel(stack.status)}</span>
+        {resumeId ? (
+          <Link className="btn" href={`/stacks/${stack.id}/essays/${resumeId}`}>
+            {stack.pausedSubmissionId ? "Pick up where you left off" : "Open Review"}
+          </Link>
+        ) : null}
+        {pauseTarget ? (
+          <PauseStackButton stackId={stack.id} essayId={pauseTarget} />
+        ) : null}
+        {finished ? (
+          <Link className="btn btn-quiet" href={`/stacks/${stack.id}/finished`}>
+            Stack finished
+          </Link>
+        ) : null}
         {stack.signedOffCount > 0 ? (
           <Link className="btn" href={`/stacks/${stack.id}/return`}>
             Return to Canvas
           </Link>
         ) : null}
       </PageHeader>
+      {resumeCopy && resumeId ? (
+        <p className="saved-note">
+          {resumeCopy}{" "}
+          <Link href={`/stacks/${stack.id}/essays/${resumeId}`}>
+            Pick up where you left off
+          </Link>
+        </p>
+      ) : null}
       {query.error ? (
         <p className="banner" role="alert">
           {query.error}
@@ -202,6 +246,7 @@ export default async function StackDetailPage({
           .filter((essay) => essay.status === "signed_off")
           .map((essay) => ({ id: essay.id, studentName: essay.studentName }))}
       />
+      <BrightSpots spots={spots} />
     </>
   );
 }

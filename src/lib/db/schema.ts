@@ -199,6 +199,8 @@ export const assignments = mysqlTable(
     voiceTone: varchar("voice_tone", { length: 32 }).notNull().default("kind"),
     voiceLength: varchar("voice_length", { length: 32 }).notNull().default("medium"),
     nameVeil: boolean("name_veil").notNull().default(true),
+    pausedSubmissionId: uuid("paused_submission_id"),
+    pausedAt: at("paused_at"),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: stamp("created_at"),
     updatedAt: stamp("updated_at"),
@@ -361,6 +363,9 @@ export const settings = mysqlTable("settings", {
     .$type<string[]>()
     .notNull()
     .default(emptyJsonArray),
+  readingSize: varchar("reading_size", { length: 32 }).notNull().default("standard"),
+  readingFont: varchar("reading_font", { length: 32 }).notNull().default("serif"),
+  breakNudges: boolean("break_nudges").notNull().default(false),
   updatedAt: stamp("updated_at"),
 });
 

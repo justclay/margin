@@ -1,30 +1,56 @@
-export type EssayPiece = { text: string; marked: boolean };
-export type QuoteSpan = { start: number; end: number };
+export type EssayPiece = { text: string; marked: boolean; ids: string[] };
+export type QuoteSpan = { start: number; end: number; id?: string };
 
 export function highlightEssay(essay: string, quotes: string[]): EssayPiece[] {
+  return highlightAnchors(
+    essay,
+    quotes.map((quote, index) => ({ id: `quote-${index}`, quote })),
+  );
+}
+
+export function highlightAnchors(
+  essay: string,
+  anchors: { id: string; quote: string }[],
+): EssayPiece[] {
   const ranges: QuoteSpan[] = [];
-  for (const quote of quotes) {
-    const found = locateQuote(essay, quote);
-    if (found) ranges.push(found);
+  for (const anchor of anchors) {
+    const found = locateQuote(essay, anchor.quote);
+    if (found) ranges.push({ ...found, id: anchor.id });
   }
   ranges.sort((a, b) => a.start - b.start || b.end - a.end);
-  const merged: QuoteSpan[] = [];
+  const merged: { start: number; end: number; ids: string[] }[] = [];
   for (const range of ranges) {
     const last = merged[merged.length - 1];
-    if (!last || range.start > last.end) merged.push({ ...range });
-    else last.end = Math.max(last.end, range.end);
+    if (!last || range.start > last.end) {
+      merged.push({
+        start: range.start,
+        end: range.end,
+        ids: range.id ? [range.id] : [],
+      });
+    } else {
+      last.end = Math.max(last.end, range.end);
+      if (range.id && !last.ids.includes(range.id)) last.ids.push(range.id);
+    }
   }
   const pieces: EssayPiece[] = [];
   let cursor = 0;
   for (const range of merged) {
     if (range.start > cursor) {
-      pieces.push({ text: essay.slice(cursor, range.start), marked: false });
+      pieces.push({
+        text: essay.slice(cursor, range.start),
+        marked: false,
+        ids: [],
+      });
     }
-    pieces.push({ text: essay.slice(range.start, range.end), marked: true });
+    pieces.push({
+      text: essay.slice(range.start, range.end),
+      marked: true,
+      ids: range.ids,
+    });
     cursor = range.end;
   }
   if (cursor < essay.length || pieces.length === 0) {
-    pieces.push({ text: essay.slice(cursor), marked: false });
+    pieces.push({ text: essay.slice(cursor), marked: false, ids: [] });
   }
   return pieces.filter((piece) => piece.text.length > 0);
 }

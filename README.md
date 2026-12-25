@@ -90,6 +90,8 @@ If `DATABASE_URL` is empty, Margin builds a `mysql://` URL from `DB_HOST`, `DB_P
 - Settings can pair a Chrome extension with a short-lived code. The extension pulls a Canvas assignment into a stack, or catches up later turn-ins, using the teacher’s Canvas session.
 - After sign off, **Return to Canvas** shows the confirmation sheet. The extension writes point grades, comments, rubric-row scores, and optional unbranded feedback PDFs back to SpeedGrader.
 - Hand-in also accepts a ZIP of essays or a CSV of names and text. **Take home** downloads a Canvas gradebook CSV, a score sheet, feedback PDFs, and a JSON backup.
+- Review is a three-pane desk: This Stack, the essay with pinned Margin notes, and Marks. Reading size, a clearer font, keyboard shortcuts, and a Pause for tonight bookmark stay with the teacher. First pass shows each essay as Queued, Grading, Ready, or Second look, and finished essays can be opened while the rest continue.
+- When the last essay is signed off, the stack finish screen names the work that is done and shows Bright spots from the writing.
 - `GET /api/health` for the process monitor.
 
 Not in this pass: a public sign-up page. Sample essays load only when you press Load sample Stack. They are not inserted by `pnpm db:seed`.
